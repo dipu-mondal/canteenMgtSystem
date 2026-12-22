@@ -1138,7 +1138,7 @@
       ],
       [
         "margin",
-        "0"
+        "0 0 10px"
       ],
       [
         "padding",
@@ -1248,8 +1248,8 @@
         "center"
       ],
       [
-        "gap",
-        "5px"
+        "row-gap",
+        "3px"
       ],
       [
         "margin",

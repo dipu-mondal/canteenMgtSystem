@@ -111,14 +111,15 @@ body {
   padding: 0;
 }
 
-/* the tenant's 80px by 80px logo in the sidebar */
+/* the tenant's 80px by 80px logo in the sidebar: the mark itself paints nothing, so an uploaded
+   logo sits on whatever is behind it */
 .tenant-logo {
   width: 80px;
   height: 80px;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--auth-accent-tint);
+  background: transparent;
   color: var(--auth-accent-deep);
   font-size: 34px;
   font-weight: 700;
@@ -126,6 +127,8 @@ body {
   overflow: hidden;
   flex: 0 0 80px;
 }
+/* the drawn circle, shown only while no logo is uploaded, is the one that wears the tint */
+.tenant-logo--initial { background: var(--auth-accent-tint); }
 .tenant-logo img {
   border-radius: 50%;
   width: 100%;
@@ -189,7 +192,7 @@ body {
 }
 
 .sidebar-divider { height: 1px; margin: 0 14px; background: var(--auth-line); }
-.sidebar-nav { display: flex; flex-direction: column; gap: 14px; padding: 12px 10px; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
 .nav-group-label { padding: 0 8px 4px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--auth-muted); }
 .nav-group-items { display: flex; flex-direction: column; gap: 2px; }
 .sidebar-nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; color: var(--auth-ink); text-decoration: none; }
@@ -198,17 +201,17 @@ body {
 .sidebar-nav-link.active .nav-icon { color: var(--auth-accent-strong); }
 
 /* a card: one quiet box, a 10px head, then its own rows */
-.card { padding: 10px; margin: 0 0 10px; border: 0; border-radius: 0; background: var(--auth-field); }
+.card { padding: 10px; margin: 20px 0 10px; border: 0; border-radius: 0; background: transparent; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
 .card-head h2 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--auth-ink); }
 .card-head p { margin: 2px 0 0; }
 
 /* the small facts row and the one number a card is about */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-.stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: var(--auth-hover); }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: transparent; }
 .stat-label { font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--auth-muted); }
 .stat strong { font-size: 16px; font-weight: 700; color: var(--auth-ink); }
-.stat.accent { border-color: var(--auth-accent-edge); background: var(--auth-accent-tint); }
+.stat.accent { border-color: var(--auth-accent-edge); background: transparent; }
 .stat.accent strong { color: var(--auth-accent-deep); }
 
 /* a table: 13px rows, a hairline between them, the head in small capitals */
@@ -219,10 +222,10 @@ body {
 .table-wrap tr:last-child td { border-bottom: 0; }
 
 /* a badge sits after a word, never on its own line */
-.badge { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--auth-hover); color: var(--auth-muted); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
-.badge.ok { background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
-.badge.danger { background: #fbeaea; color: var(--auth-error); }
-.badge.warning { background: #fdf3e4; color: #8a5a12; }
+.badge { display: inline-block; padding: 2px 7px; border-radius: 999px; background: transparent; color: var(--auth-muted); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.badge.ok { background: transparent; color: var(--auth-accent-deep); }
+.badge.danger { background: transparent; color: var(--auth-error); }
+.badge.warning { background: transparent; color: #8a5a12; }
 
 /* a form on a page: the same hairline field as the sign-in card, with the label above it */
 .form { display: flex; flex-direction: column; gap: 10px; }
@@ -311,10 +314,10 @@ body {
 .muted { color: var(--auth-muted); }
 
 /* a note: one line of advice, a tone on its left edge */
-.note { margin: 0; padding: 8px 10px; border-left: 3px solid var(--auth-line); border-radius: 6px; background: var(--auth-hover); color: var(--auth-ink); }
-.note.danger { border-left-color: var(--auth-error); background: #fdf4f4; color: #7d2c2b; }
-.note.warning { border-left-color: #c98a23; background: #fdf7ea; }
-.note.ok { border-left-color: var(--auth-accent); background: var(--auth-accent-tint); }
+.note { margin: 0; padding: 8px 10px; border-left: 3px solid var(--auth-line); border-radius: 6px; background: transparent; color: var(--auth-ink); }
+.note.danger { border-left-color: var(--auth-error); background: transparent; color: #7d2c2b; }
+.note.warning { border-left-color: #c98a23; background: transparent; }
+.note.ok { border-left-color: var(--auth-accent); background: transparent; }
 
 /* the small readings a page prints beside a number */
 .muted { color: var(--auth-muted); }
@@ -330,7 +333,7 @@ body {
 
 /* a notice board: one item per row, its date in small ink */
 .notices { display: flex; flex-direction: column; gap: 6px; }
-.notices article { padding: 8px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: var(--auth-field); }
+.notices article { padding: 8px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: transparent; }
 .notices h3 { margin: 0; font-weight: 700; color: var(--auth-ink); }
 .notices time { text-transform: uppercase; letter-spacing: 0.04em; color: var(--auth-muted); }
 
@@ -344,7 +347,7 @@ body {
 
 /* the module switcher in the ribbon */
 .switcher { position: relative; }
-.switch-link { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: var(--auth-field); color: var(--auth-ink); font-weight: 600; text-decoration: none; }
+.switch-link { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--auth-line); border-radius: var(--field-radius); background: transparent; color: var(--auth-ink); font-weight: 600; text-decoration: none; }
 
 /* ---------- the form ---------- */
 /* the line above the fields: 14px capitals, centred, bold, 5px clear below */
@@ -579,12 +582,12 @@ body {
 /* ---------- the app shell ---------- */
 .app-light { align-items:center; min-height:100vh; display:flex; flex-direction:column; }
 .shell-body { display:flex; width:100%; max-width:1280px; flex:1; margin:0 auto; }
-.content { flex:1; padding:0 10px 10px 10px; }
+.content { flex:1; padding:0 10px 10px 10px; background:#fff; }
 /* every block directly under the page head: one tone, 5px of air, then the hairline */
-.content > * { padding-bottom: 5px; border-bottom: 1px solid #edf1f3; background: var(--auth-field); border-radius: 0; }
+.content > * { padding-bottom: 5px; border-bottom: 1px solid #edf1f3; border-radius: 0; }
 
 /* the bar across the top: one row, everything on its centre line */
-.ribbon { display:flex; align-items:center; gap:16px; height:80px; padding:5px; border-bottom:1px solid #edf1f3; background:#fff; }
+.ribbon { display:flex; align-items:center; gap:16px; height:80px; padding:5px; border-bottom:1px solid #e6eaed; background:transparent; }
 .ribbon > * { display:flex; align-items:center; margin:0; padding:0; min-height:0; }
 .ribbon-id-text { display:flex; flex-direction:column; justify-content:center; margin:0; padding:0; min-width:0; }
 .ribbon-id { display:flex; align-items:center; gap:12px; margin:0; padding:0; }
@@ -615,6 +618,8 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 
 .tenant-logo--ribbon { width:48px; height:48px; flex:0 0 48px; margin:0; padding:0; font-size:22px; }
 .tenant-logo--small { width:30px; height:30px; flex:0 0 30px; margin:0; padding:0; font-size:14px; }
+/* the canteen's mark in a sheet's head, the same 50px circle the app's own logo takes there */
+.tenant-logo--overlay { width:50px; height:50px; flex:0 0 50px; margin:0 0 10px; padding:0; font-size:22px; }
 
 /* ---------- the overlay sheet, sized once and for all ---------- */
 /* the page dims behind, the 350px sheet sits in the middle, one cross in its top right corner */
@@ -677,7 +682,7 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 .auth-overlay-head svg {
   width: 50px;
   height: 50px;
-  margin: 0;
+  margin: 0 0 10px;
   padding: 0;
   display: block;
 }
@@ -705,13 +710,13 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
   color: var(--auth-muted);
 }
 
-/* the body: one centred column at 13px, its children 5px apart and flush */
+/* the body: one centred column at 13px, one 3px step between its children */
 .auth-overlay-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  row-gap: 3px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -890,7 +895,7 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 
 /* ---------- the pieces the ribbon and the side column add ---------- */
 .ribbon-right { display:flex; align-items:center; gap:10px; margin:0 0 0 auto; padding:0; }
-.ribbon-pill { display:inline-flex; align-items:center; gap:6px; margin:0; padding:6px 10px; border:1px solid var(--auth-line); border-radius:999px; background:var(--auth-field); color:var(--auth-muted); font-size:14px; }
+.ribbon-pill { display:inline-flex; align-items:center; gap:6px; margin:0; padding:6px 10px; border:1px solid var(--auth-line); border-radius:999px; background:transparent; color:var(--auth-muted); font-size:14px; }
 .ribbon-pill-icon { color: var(--auth-accent-strong); }
 .ribbon-pill-text { font-variant-numeric: tabular-nums; }
 .ribbon-account { position:relative; display:flex; align-items:center; margin:0; padding:0; }

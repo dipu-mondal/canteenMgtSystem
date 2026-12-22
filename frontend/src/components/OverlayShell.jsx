@@ -3,7 +3,9 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { Fragment } from 'react';
 
 import BrandMark from './BrandMark';
-import { APP_SLOGAN, APP_TITLE } from '../lib/branding';
+import TenantMark from './TenantMark';
+import { useOptionalAuth } from '../auth/AuthContext';
+import { APP_SLOGAN, APP_TITLE, sheetBrand } from '../lib/branding';
 
 /** Keyboard activation for the icon controls, which are spans and not native inputs. */
 const activate = (action) => (event) => {
@@ -45,10 +47,37 @@ export function SheetLine({ children }) {
 }
 
 /**
- * The one modal every sheet in the app is built on: the app's own head (logo, title, slogan over
- * a grey rule) above a centred body, and — only when the sheet can be left — the single cross in
- * the top right corner. A sheet that is waiting on the api passes no onClose, so it offers no way
- * out and nothing to press twice.
+ * The head every sheet in the app opens on, over its grey rule: while a canteen is signed in it
+ * is that canteen — its own logo, its name, its slogan — and while the visitor is at the portal
+ * it is the app itself. The two are the same three lines in the same order, so a sheet reads the
+ * same wherever it is opened.
+ */
+export function OverlayHead() {
+  const brand = sheetBrand(useOptionalAuth()?.session);
+
+  return (
+    <div className="auth-overlay-head">
+      {brand ? (
+        <>
+          <TenantMark logo={brand.logo} initial={brand.initial} name={brand.name} size="overlay" />
+          <p className="auth-app-title">{brand.name}</p>
+          <p className="slogan">{brand.slogan}</p>
+        </>
+      ) : (
+        <>
+          <BrandMark />
+          <p className="auth-app-title">{APP_TITLE}</p>
+          <p className="slogan">{APP_SLOGAN}</p>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The one modal every sheet in the app is built on: the brand head above a centred body, and —
+ * only when the sheet can be left — the single cross in the top right corner. A sheet that is
+ * waiting on the api passes no onClose, so it offers no way out and nothing to press twice.
  */
 export default function OverlayShell({ label, onClose, children }) {
   return (
@@ -67,11 +96,7 @@ export default function OverlayShell({ label, onClose, children }) {
           </span>
         )}
 
-        <div className="auth-overlay-head">
-          <BrandMark />
-          <p className="auth-app-title">{APP_TITLE}</p>
-          <p className="slogan">{APP_SLOGAN}</p>
-        </div>
+        <OverlayHead />
 
         <div className="auth-overlay-body">{children}</div>
       </div>

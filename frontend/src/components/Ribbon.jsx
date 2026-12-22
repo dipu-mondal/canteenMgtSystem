@@ -48,6 +48,9 @@ export default function Ribbon({ groups }) {
   const pageName =
     groups.flatMap((group) => group.items).find((item) => item.to === pathname)?.label ?? 'Canteen';
   const accountName = session?.user?.canteen_name ?? 'Canteen';
+  // the mark beside the account menu reads the person who is signed in; an org admin is not a
+  // person but the organization itself, so that one reads ORG ADMIN instead of a name
+  const accountLabel = session?.user?.role === 'ORG_ADMIN' ? 'ORG ADMIN' : (session?.user?.name || accountName);
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 
   useEffect(() => {
@@ -104,7 +107,7 @@ export default function Ribbon({ groups }) {
               name={accountName}
               size="small"
             />
-            <span className="ribbon-account-name">{accountName}</span>
+            <span className="ribbon-account-name">{accountLabel}</span>
             <FontAwesomeIcon icon={faChevronDown} className="ribbon-account-chevron" aria-hidden="true" />
           </button>
 

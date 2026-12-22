@@ -58,14 +58,21 @@ export default function AdminSetup() {
   useEffect(() => {
     api('/admin/setup')
       .then((data) => {
+        const c   = data.canteen;
+        const raw = c?.address || '';
+        const parsed = readAddress(raw);
         setForm((current) => ({
           ...current,
-          name: data.canteen?.name ?? '',
-          slogan: data.canteen?.slogan ?? '',
-          email: data.canteen?.email ?? '',
-          address: data.canteen?.address ?? '',
-          ...readAddress(data.canteen?.address),
-          phone: data.canteen?.phone ?? '',
+          name: c?.name ?? '',
+          slogan: c?.slogan ?? '',
+          email: c?.email ?? '',
+          address: raw,
+          // stored columns win; a canteen saved before they existed is split out of its address
+          division: (c?.division && c.division.trim()) || parsed.division,
+          district: (c?.district && c.district.trim()) || parsed.district,
+          thana: (c?.thana && c.thana.trim()) || parsed.thana,
+          area: (c?.area && c.area.trim()) || parsed.area,
+          phone: c?.phone ?? '',
         }));
       })
       .catch(() => {});

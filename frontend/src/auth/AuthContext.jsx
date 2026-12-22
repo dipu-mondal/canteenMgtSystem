@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { api, getToken, onUnauthorised, setToken } from '../lib/api';
+import { forgetBrand, rememberBrand } from '../lib/branding';
 
 const AuthContext = createContext(null);
 
@@ -10,6 +11,7 @@ export function AuthProvider({ children }) {
 
   const clear = useCallback(() => {
     setToken(null);
+    forgetBrand();
     setSession(null);
   }, []);
 
@@ -22,6 +24,7 @@ export function AuthProvider({ children }) {
 
     try {
       const me = await api('/auth/me');
+      rememberBrand(me);
       setSession(me);
       return me;
     } catch {
@@ -40,6 +43,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (loginId, password) => {
     const data = await api('/auth/login', { method: 'POST', body: { login_id: loginId, password } });
     setToken(data.token);
+    rememberBrand(data);
     setSession(data);
     return data;
   }, []);
@@ -49,6 +53,7 @@ export function AuthProvider({ children }) {
       method: 'POST',
       body: { login_id: loginId, password },
     });
+    rememberBrand(data);
     setSession(data);
     return data;
   }, []);
@@ -83,4 +88,13 @@ export function useAuth() {
     throw new Error('useAuth must be used inside AuthProvider');
   }
   return context;
+}
+
+/**
+ * The session where a provider is above, and nothing at all where there is none. A sheet is the
+ * one thing that must draw anywhere — the design lab and the tests open it on its own — so it
+ * reads the session this way and, with no provider, it simply opens on the app.
+ */
+export function useOptionalAuth() {
+  return useContext(AuthContext);
 }

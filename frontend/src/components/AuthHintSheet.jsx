@@ -1,8 +1,7 @@
 import { faCircleCheck, faCircleXmark, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import BrandMark from './BrandMark';
-import { APP_SLOGAN, APP_TITLE } from '../lib/branding';
+import { OverlayHead } from './OverlayShell';
 
 /** Keyboard activation for the icon controls, which are spans and not native inputs. */
 const activate = (action) => (event) => {
@@ -13,7 +12,8 @@ const activate = (action) => (event) => {
 };
 
 /**
- * The help sheet a field's leading icon opens: the app's own head above the field's rules.
+ * The help sheet a field's leading icon opens: the brand head above the field's rules, the same
+ * head every other sheet in the app opens on.
  * Every auth page uses this one sheet, so the modal reads the same wherever it is opened.
  */
 export default function AuthHintSheet({ sheet, onClose }) {
@@ -32,12 +32,7 @@ export default function AuthHintSheet({ sheet, onClose }) {
           <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
         </span>
 
-        {/* the modal opens on the app: a 50px logo, its title, its slogan over a grey rule */}
-        <div className="auth-overlay-head">
-          <BrandMark />
-          <p className="auth-app-title">{APP_TITLE}</p>
-          <p className="slogan">{APP_SLOGAN}</p>
-        </div>
+        <OverlayHead />
 
         {/* then what the field asked for */}
         <div className="auth-overlay-body">

@@ -248,7 +248,7 @@ export default function Login() {
         </div>
       </form>
 
-      <ActionOverlays action={action} label="Verifying login" waiting="Checking your credentials." />
+      <ActionOverlays action={action} label="Verifying login" waiting="Checking your user id and password." />
 
       {help !== null && <AuthHintSheet sheet={FIELD_HELP[help]} onClose={() => setHelp(null)} />}
     </div>

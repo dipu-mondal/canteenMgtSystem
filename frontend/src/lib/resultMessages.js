@@ -27,6 +27,10 @@ export const RESULT_MESSAGES = {
     success: 'Your canteen setup is saved.',
     failure: 'Your canteen setup could not be saved. Please try again.',
   },
+  tenantLogo: {
+    success: 'The canteen logo is saved.',
+    failure: 'The canteen logo could not be uploaded. Please try again.',
+  },
   bookMeals: {
     success: 'Your booking is saved. The ledger already shows the charge.',
     failure: 'The booking could not be saved. Please try again.',

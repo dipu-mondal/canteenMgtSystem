@@ -71,7 +71,12 @@ export default function FirstLoginSetup() {
         </button>
       </form>
 
-      <ActionOverlays action={action} label="Credentials" waiting="Saving your new credentials." onClose={finish} />
+      <ActionOverlays
+        action={action}
+        label="New sign-in details"
+        waiting="Saving your new login id and password."
+        onClose={finish}
+      />
     </div>
   );
 }

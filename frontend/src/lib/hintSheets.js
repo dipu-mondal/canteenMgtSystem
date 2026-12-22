@@ -58,7 +58,12 @@ export const SETUP_HINTS = {
   },
   phone: {
     title: 'HINT FOR PHONE',
-    points: ['The number members call', 'Digits only, with or without the country code', 'Up to 40 characters'],
+    points: [
+      'The number members call',
+      'Digits only, with or without the country code',
+      'Eleven digits for a full Bangladesh number',
+      'Up to 40 characters',
+    ],
   },
   division: {
     title: 'HINT FOR DIVISION',

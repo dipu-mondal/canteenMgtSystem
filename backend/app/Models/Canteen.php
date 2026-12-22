@@ -18,6 +18,7 @@ class Canteen extends Model
     protected $fillable = [
         'name', 'address', 'phone', 'setup_completed',
         'slogan', 'logo_path', 'email',
+        'division', 'district', 'thana', 'area',
         'breakfast_enabled', 'lunch_enabled', 'dinner_enabled',
         'free_until', 'subscription_status', 'subscription_expires_at', 'account_state',
     ];

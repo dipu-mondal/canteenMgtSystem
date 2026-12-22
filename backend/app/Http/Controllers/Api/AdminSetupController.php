@@ -34,6 +34,10 @@ class AdminSetupController extends ApiController
                 'logo' => $canteen->logoUrl(),
                 'initial' => $canteen->initial(),
                 'address' => $canteen->address,
+                'division' => $canteen->division,
+                'district' => $canteen->district,
+                'thana' => $canteen->thana,
+                'area' => $canteen->area,
                 'phone' => $canteen->phone,
                 'slots' => [
                     'breakfast' => $canteen->breakfast_enabled,
@@ -57,12 +61,22 @@ class AdminSetupController extends ApiController
     /** BR-01: profile, active slots, pricing, cut-offs and billing rules. */
     public function update(Request $request): JsonResponse
     {
+        // the browser posts multipart so a logo can travel along, and php only reads multipart on
+        // POST: the verb arrives as _method, and cut-offs arrive as a json string, not an array
+        if (is_string($request->input('cutoffs_json'))) {
+            $request->merge(['cutoffs_json' => json_decode($request->input('cutoffs_json'), true) ?: null]);
+        }
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slogan' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
             'logo' => ['nullable', 'image', 'max:2048'],
             'address' => ['nullable', 'string', 'max:255'],
+            'division' => ['nullable', 'string', 'max:60'],
+            'district' => ['nullable', 'string', 'max:60'],
+            'thana' => ['nullable', 'string', 'max:60'],
+            'area' => ['nullable', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],
             'breakfast_enabled' => ['sometimes', 'boolean'],
             'lunch_enabled' => ['sometimes', 'boolean'],
@@ -86,6 +100,10 @@ class AdminSetupController extends ApiController
             'slogan' => $data['slogan'] ?? $canteen->slogan,
             'email' => $data['email'] ?? $canteen->email,
             'address' => $data['address'] ?? $canteen->address,
+            'division' => $data['division'] ?? $canteen->division,
+            'district' => $data['district'] ?? $canteen->district,
+            'thana' => $data['thana'] ?? $canteen->thana,
+            'area' => $data['area'] ?? $canteen->area,
             'phone' => $data['phone'] ?? $canteen->phone,
             'breakfast_enabled' => $data['breakfast_enabled'] ?? $canteen->breakfast_enabled,
             'lunch_enabled' => $data['lunch_enabled'] ?? $canteen->lunch_enabled,
