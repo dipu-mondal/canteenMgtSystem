@@ -95,12 +95,20 @@ body {
 
 /* ---------- the pages behind the sign-in ---------- */
 /* the shell: a 300px column of navigation beside the content */
+.sidebar {
+  width: var(--sidebar-width);
+  background: #fff;
+  border-right: 1px solid #e0e6eb;
+  padding: 10px;
+  min-height: 100vh;
+}
 .sidebar-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 14px 14px 10px;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
 }
 
 /* the tenant's 80px by 80px logo in the sidebar */
@@ -109,8 +117,7 @@ body {
   height: 80px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--auth-line);
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--auth-accent-tint);
   color: var(--auth-accent-deep);
   font-weight: 700;
@@ -118,6 +125,7 @@ body {
   flex: 0 0 80px;
 }
 .tenant-logo img {
+  border-radius: 50%;
   width: 100%;
   height: 100%;
   object-fit: cover;
