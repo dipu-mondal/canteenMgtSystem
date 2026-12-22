@@ -1,4 +1,0 @@
-1. Logo er margin bottom thakbe na.
-2. login and signup page er front end and backend part verify koro. 
-3. database er signup table truncate kro. notun kore mess create korbo. 
-4. Sign up page er Canteen and Organization admin name h3 tag delete koro. 

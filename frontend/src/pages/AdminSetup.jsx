@@ -17,6 +17,7 @@ import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
 import { Card, Field } from '../components/ui';
 import { api } from '../lib/api';
+import NoticesTable from '../components/NoticesTable';
 import { composeAddress, districtNames, divisionNames, readAddress, thanaNames } from '../lib/bdLocations';
 import { monthOfNow } from '../lib/format';
 import { SETUP_HINTS } from '../lib/hintSheets';
@@ -234,6 +235,8 @@ export default function AdminSetup() {
       </form>
 
       <ActionOverlays action={action} label="Canteen setup" waiting="Saving the setup." />
+
+      <NoticesTable />
 
       {help !== null && <AuthHintSheet sheet={SETUP_HINTS[help]} onClose={() => setHelp(null)} />}
     </Card>

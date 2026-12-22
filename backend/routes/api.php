@@ -53,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('setup', [AdminSetupController::class, 'show']);
             Route::put('setup', [AdminSetupController::class, 'update']);
             Route::post('logo', [AdminSetupController::class, 'uploadLogo']);
+            Route::get('notices', [NoticeController::class, 'adminIndex']);
 
             Route::middleware('setup')->group(function () {
                 Route::get('sessions', [SessionController::class, 'index']);

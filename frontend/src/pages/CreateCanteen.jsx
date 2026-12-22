@@ -135,12 +135,8 @@ export default function CreateCanteen() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [help]);
 
-  useEffect(() => {
-    if (!action.done) return undefined;
-    // the good end walks back to the sign-in form on its own, so nobody is left on a finished page
-    const timer = setTimeout(() => navigate(LINKED_PATHS.login, { replace: true }), 3000);
-    return () => clearTimeout(timer);
-  }, [action.done, navigate]);
+  // no sheet in the app ever takes itself down: a finished sheet stays until the cross is pressed,
+  // and the cross of this page's sheet is what sends the admin to the sign-in form
 
   // once the canteen exists the admin belongs at the setup gate, but the success sheet has to be
   // seen first: that is the one moment the token is in hand

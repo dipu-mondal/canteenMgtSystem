@@ -12,6 +12,46 @@ export function setToken(token) {
   }
 }
 
+export async function getNotices(token) {
+  const auth = token ?? getToken();
+  const response = await fetch(`/api/admin/notices`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
+    },
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    const error = new Error(data?.message ?? `Request failed (${response.status})`);
+    error.status = response.status;
+    error.payload = data;
+    throw error;
+  }
+  return data;
+}
+
+export async function deleteNotice(id, token) {
+  const auth = token ?? getToken();
+  const response = await fetch(`/api/admin/notices/${id}`, {
+    method: 'DELETE',
+    headers: {
+      Accept: 'application/json',
+      ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
+    },
+  });
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!response.ok) {
+    const error = new Error(data?.message ?? `Request failed (${response.status})`);
+    error.status = response.status;
+    error.payload = data;
+    throw error;
+  }
+  return data;
+}
+
 let unauthorisedHandler = () => {};
 
 export function onUnauthorised(handler) {
@@ -21,7 +61,6 @@ export function onUnauthorised(handler) {
 export async function api(path, { method = 'GET', body, token } = {}) {
   const auth = token ?? getToken();
   console.log('API Request:', method, path, auth ? 'with auth' : 'no auth');
-  // a file travels as multipart; anything else as json
   const multipart = body instanceof FormData;
   const response = await fetch(`/api${path}`, {
     method,
