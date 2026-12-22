@@ -1,0 +1,29 @@
+# dependencies
+backend/vendor/
+frontend/node_modules/
+
+# build output
+frontend/dist/
+frontend/.vite/
+
+# secrets and local configuration (never commit these)
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+
+# logs
+*.log
+backend-serve.log
+vite.log
+
+# editor and OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# local tooling
+composer.phar
+.adakode/

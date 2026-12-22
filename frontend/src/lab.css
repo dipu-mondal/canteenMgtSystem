@@ -1,0 +1,84 @@
+/* Design lab: the public canvas where elements are tried out before they go into a page.
+   Only the frame of the lab lives here. Every element shown inside it is the app's own
+   class, so what is previewed on this page is what a real page shows. */
+
+.auth-page.lab {
+  display: block;
+  place-items: initial;
+  padding: 0;
+}
+
+.lab-top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: var(--auth-field);
+  border-bottom: 1px solid var(--auth-line);
+}
+
+.lab-top h1 { margin: 0; font-size: var(--fs-title); }
+.lab-top p { margin: 0; color: var(--auth-muted); font-size: var(--fs-slogan); }
+
+.lab-wrap {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 24px 48px;
+}
+
+/* every sheet opened in the lab is a modal: the page stays behind it, dimmed as on a real page */
+.lab { min-height: 100vh; }
+
+.lab-panel {
+  position: sticky;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lab-token { display: flex; flex-direction: column; gap: 4px; }
+.lab-token-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.lab-token-name { color: var(--auth-muted); font-size: 12px; }
+.lab-token-value { font-size: 12px; color: var(--auth-ink); }
+.lab-token input[type='range'],
+.lab-token input[type='color'] { width: 100%; }
+
+.lab-canvas { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+/* the canvas holds nothing of its own: the dashed frame only shows where elements go */
+.lab-canvas:empty { min-height: 360px; border: 1px dashed var(--auth-line); border-radius: var(--field-radius); }
+
+.lab-sheets { display: flex; flex-direction: column; gap: 8px; }
+
+.lab-code {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--auth-line);
+  border-radius: 8px;
+  background: var(--auth-hover);
+  color: var(--auth-ink);
+  font-size: 12px;
+  white-space: pre;
+  overflow: auto;
+}
+
+@media (max-width: 900px) {
+  .lab-wrap { grid-template-columns: 1fr; padding: 14px 14px 40px; }
+  .lab-panel { position: static; }
+}
+
+
+/* the sheet previews sit over the lab exactly as they sit over a page */
+.lab .auth-overlay { z-index: 90; }
+

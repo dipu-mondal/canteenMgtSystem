@@ -1,0 +1,43 @@
+Rule for overlay modal:
+------------------------
+1. modal hobe 350px widh er fixed
+2. protita modal er close button hobe top right position e absolute hoye z-index diye. button na borong ekta cross icon dite hobe. 
+alada kono close button thakbe na. 
+3. modal body te 10px padding hobe. chield element er ar kono padding hobe na;
+4. prothome thakbe logo 50px by 50px, center aligned; 
+5. er pore thakbe Title of the App, 14px uppercase bold center aligned.
+6. er niche thakbe slogan of the App, 12px , regular, center aligned.
+7. slogan er pagging bottom hobe 3px and border bottom hobe 1px solid ar gray color er
+8. er niche thakbe main overlay modal content. 
+9. body title 13px bold uppercase center aligned.
+10. remaining text will be 13px regular left aligned with necessary icon. 
+11. necessary icon font size 12px
+
+
+Rule for login container:
+--------------------------
+1. login container width 400px highest
+2. main container padding 10px
+3. first segment will be branding: logo 80px by 80px center aligned, 
+then Title of the app 16px uppercase centeraligned bold. 
+then slogan of the app 13px sentence case center aligned regular
+gap 3px among three, margin after logo 5px
+
+4. second segment will be form: element gap 5px, font size 14px padding top 10px and bottom 10px, height wont be defined but will get auto, icon size 13px, element right and left padding as necessary. 
+
+5. last segment forget password link: font size 14px sentence case center aligned bold with hover effect and no underline effect. 
+
+
+LOCKED FILE (permission required):
+----------------------------------
+frontend/src/index.css is locked. Do not edit it without the user's explicit permission.
+
+LOCKED PAGES (permission required, whole page + its styles):
+-----------------------------------------------------------
+1. Sign in page: frontend/src/pages/Login.jsx, its .auth-* / .enter-canteen-text styles and the
+   .auth-card input/select/textarea rules in frontend/src/index.css.
+2. Sign up page UI: frontend/src/pages/CreateCanteen.jsx and its .signup-* styles
+   (including .signup-card input/field/eye rules) in frontend/src/index.css.
+3. Any global rule that reaches these pages (e.g. bare `input:...`) counts as a sign-in/sign-up
+   style change: scope it to .content instead, or ask first.
+
