@@ -30,6 +30,7 @@ class AdminSetupController extends ApiController
                 'id' => $canteen->id,
                 'name' => $canteen->name,
                 'slogan' => $canteen->slogan,
+                'email' => $canteen->email,
                 'logo' => $canteen->logoUrl(),
                 'initial' => $canteen->initial(),
                 'address' => $canteen->address,
@@ -59,6 +60,7 @@ class AdminSetupController extends ApiController
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slogan' => ['nullable', 'string', 'max:120'],
+            'email' => ['nullable', 'email', 'max:190'],
             'logo' => ['nullable', 'image', 'max:2048'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
@@ -82,6 +84,7 @@ class AdminSetupController extends ApiController
         $canteen->forceFill([
             'name' => $data['name'],
             'slogan' => $data['slogan'] ?? $canteen->slogan,
+            'email' => $data['email'] ?? $canteen->email,
             'address' => $data['address'] ?? $canteen->address,
             'phone' => $data['phone'] ?? $canteen->phone,
             'breakfast_enabled' => $data['breakfast_enabled'] ?? $canteen->breakfast_enabled,
@@ -130,6 +133,7 @@ class AdminSetupController extends ApiController
                 'id' => $canteen->id,
                 'name' => $canteen->name,
                 'slogan' => $canteen->slogan,
+                'email' => $canteen->email,
                 'logo' => $canteen->refresh()->logoUrl(),
                 'initial' => $canteen->initial(),
             ],
@@ -138,8 +142,34 @@ class AdminSetupController extends ApiController
         ]);
     }
 
-    private function sessionPayload(CanteenSession $session): array
+    /** The tenant logo, uploaded straight from the sidebar without touching the rest of the setup. */
+    public function uploadLogo(Request $request): JsonResponse
     {
+        $request->validate([
+            'logo' => ['required', 'image', 'max:2048'],
+        ]);
+
+        $canteen = $request->user()->canteen;
+
+        if ($canteen === null) {
+            abort(403, 'This account has no organization attached.');
+        }
+
+        if ($canteen->logo_path !== null) {
+            Storage::disk('public')->delete($canteen->logo_path);
+        }
+
+        $canteen->forceFill([
+            'logo_path' => $request->file('logo')->store("canteen-logos/{$canteen->id}", 'public'),
+        ])->save();
+
+        return response()->json([
+            'logo' => $canteen->refresh()->logoUrl(),
+            'initial' => $canteen->initial(),
+        ]);
+    }
+
+    private function sessionPayload(CanteenSession $session): array    {
         return [
             'id' => $session->id,
             'month_year' => $session->month_year,

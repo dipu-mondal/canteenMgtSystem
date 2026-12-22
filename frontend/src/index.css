@@ -118,7 +118,6 @@ body {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  margin: 0 0 10px;
   background: var(--auth-accent-tint);
   color: var(--auth-accent-deep);
   font-size: 34px;
@@ -133,6 +132,40 @@ body {
   height: 100%;
   object-fit: cover;
 }
+
+/* the brand block: the mark, a camera on its lower right and the info icon on its left */
+.tenant-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 10px;
+}
+.tenant-file { display: none; }
+.tenant-info,
+.tenant-camera {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--auth-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.tenant-info { left: 0; }
+.tenant-camera { right: 0; }
+.tenant-info:hover,
+.tenant-camera:hover { color: var(--auth-accent-deep); }
+.tenant-info:focus-visible,
+.tenant-camera:focus-visible { outline: 2px solid var(--auth-accent-edge); outline-offset: 2px; }
 
 /* tenant title: 14px uppercase bold center */
 .tenant-title {
@@ -193,6 +226,9 @@ body {
 
 /* a form on a page: the same hairline field as the sign-in card, with the label above it */
 .form { display: flex; flex-direction: column; gap: 10px; }
+.setup-submit { display: flex; align-items: center; justify-content: center; width: 100%; padding: 7px 12px; border: 1px solid var(--auth-accent); border-radius: var(--field-radius); background: var(--auth-accent); color: #fff; font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; transition: background 0.15s ease; }
+.setup-submit:hover:not(:disabled) { background: var(--auth-accent-deep); border-color: var(--auth-accent-deep); }
+.setup-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 .field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; color: var(--auth-muted); }
 .field input,
 .field select,
@@ -228,19 +264,51 @@ body {
 }
 .form h3 { margin: 4px 0 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--auth-ink); }
 
+/* a form box on a page opens with its hint icon: the icon sits inside the field's left edge and
+   the control makes room for it, so the pair reads as one box */
+.field-wrap { position: relative; display: flex; align-items: center; }
+.field-wrap > input,
+.field-wrap > select { width: 100%; padding-left: 30px; }
+.field-wrap > input[type='file'] { padding-left: 30px; }
+.field-icon {
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--auth-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.field-icon:focus-visible { outline: 2px solid var(--auth-accent-edge); outline-offset: 2px; border-radius: 3px; }
+/* a select keeps the browser's list but not its arrow, so the arrow can sit a little in from the edge */
+.field-wrap > select {
+  appearance: none;
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath fill='%2361747a' d='M1.1 1.1 6 6l4.9-4.9 1.1 1.1L6 8.2 0 2.2z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 11px center;
+  background-size: 9px 6px;
+}
+.field-wrap > input:disabled,
+.field-wrap > select:disabled { background-color: var(--auth-hover); color: var(--auth-muted); cursor: not-allowed; }
+
 .grid { display: grid; gap: 8px; }
 .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .grid.two, .grid.three { grid-template-columns: minmax(0, 1fr); } }
 .grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .check { display: inline-flex; align-items: center; gap: 6px; text-transform: capitalize; color: var(--auth-ink); }
 .links { margin: 0; padding-left: 16px; }
 .links li { margin: 2px 0; }
 
-/* the logo block on the setup form */
-.logo-field { display: flex; align-items: center; gap: 10px; }
-.logo-preview { width: 56px; height: 56px; flex: 0 0 56px; border-radius: 10px; object-fit: cover; }
-.logo-preview--empty { display: grid; place-items: center; border: 1px solid var(--auth-line); background: var(--auth-hover); color: var(--auth-muted); font-size: 20px; font-weight: 700; }
+/* the small readings a page prints beside a number */
+.muted { color: var(--auth-muted); }
 
 /* a note: one line of advice, a tone on its left edge */
 .note { margin: 0; padding: 8px 10px; border-left: 3px solid var(--auth-line); border-radius: 6px; background: var(--auth-hover); color: var(--auth-ink); }
@@ -250,6 +318,7 @@ body {
 
 /* the small readings a page prints beside a number */
 .muted { color: var(--auth-muted); }
+
 .small { }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .money { font-variant-numeric: tabular-nums; }

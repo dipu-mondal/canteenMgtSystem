@@ -4,8 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import AdOverlayQueue from './AdOverlayQueue';
 import ModuleSwitcher from './ModuleSwitcher';
 import Ribbon from './Ribbon';
+import SidebarBrand from './SidebarBrand';
 import SubscriptionBanner from './SubscriptionBanner';
-import TenantMark from './TenantMark';
 import { APP_SLOGAN } from '../lib/branding';
 import {
   faGear, faChartLine, faUsers, faCreditCard, faBell, faFileText,
@@ -123,7 +123,7 @@ export default function Layout({ module, children }) {
       <div className="shell-body">
         <aside className="sidebar">
           <div className="sidebar-brand">
-            <TenantMark
+            <SidebarBrand
               logo={session?.user?.canteen_logo}
               initial={session?.user?.canteen_initial}
               name={session?.user?.canteen_name}
