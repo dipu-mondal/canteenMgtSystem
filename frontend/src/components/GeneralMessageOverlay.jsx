@@ -1,7 +1,7 @@
 import { faInfoCircle } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import OverlayShell from './OverlayShell';
+import OverlayShell, { SheetLine } from './OverlayShell';
 
 /**
  * The one general message sheet the app shows on its own: a stand-alone note that belongs to
@@ -10,7 +10,7 @@ import OverlayShell from './OverlayShell';
 export default function GeneralMessageOverlay({
   tone = 'info',
   title = 'Information',
-  message = 'System is processing data.<br/>Please wait for completion.',
+  message = 'System is processing data. Please wait for completion.',
   onClose,
 }) {
   if (tone !== 'info') {
@@ -25,7 +25,7 @@ export default function GeneralMessageOverlay({
     <OverlayShell label={title} onClose={onClose}>
       <p>{title}</p>
       <FontAwesomeIcon icon={faInfoCircle} size="xl" color="var(--auth-accent)" />
-      <p dangerouslySetInnerHTML={{ __html: message }} />
+      <SheetLine>{message}</SheetLine>
     </OverlayShell>
   );
 }

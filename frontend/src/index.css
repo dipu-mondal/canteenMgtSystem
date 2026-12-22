@@ -250,45 +250,54 @@ body {
   margin: 0 0 10px;
 }
 
-/* a field: a hairline edge, 7px above and below the line of text, never a fixed height */
-.auth-field {
+/* a field: a hairline edge, 7px above and below the line of text, never a fixed height.
+   The sign-in card and the create-canteen card share this one block, so the two forms can
+   never drift apart. */
+.auth-field,
+.signup-field {
   --field-plate: var(--auth-field);
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   padding: 7px 12px;
   border: 1px solid var(--auth-line);
-  border-radius: 8px;
+  border-radius: var(--field-radius);
   background: var(--field-plate);
   box-shadow: none;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.auth-field:hover { border-color: var(--auth-accent-edge); }
-.auth-field:focus-within { border-color: var(--auth-accent); }
+.auth-field:hover,
+.signup-field:hover { border-color: var(--auth-accent-edge); }
+.auth-field:focus-within,
+.signup-field:focus-within { border-color: var(--auth-accent); }
 
 /* a box that holds data keeps the lit edge, and once the cursor has left it the surface takes a
    soft green wash: the field reads as answered, and the letters stay on a quiet tone */
-.auth-field:has(input:not(:placeholder-shown)) {
-  border-color: var(--auth-accent-edge);
-}
-.auth-field:has(input:not(:placeholder-shown)):not(:focus-within) {
+.auth-field:has(input:not(:placeholder-shown)),
+.signup-field:has(input:not(:placeholder-shown)) { border-color: var(--auth-accent-edge); }
+.auth-field:has(input:not(:placeholder-shown)):not(:focus-within),
+.signup-field:has(input:not(:placeholder-shown)):not(:focus-within) {
   --field-plate: var(--auth-filled);
   border-color: var(--auth-accent-edge);
 }
-.auth-field:has(input:not(:placeholder-shown)) .auth-field-icon { color: var(--auth-accent-strong); }
+/* while the cursor is still in an answered box, its surface stays the plain one */
+.signup-field:has(input:not(:placeholder-shown):focus) { --field-plate: var(--auth-field); }
 
-/* a rejected credential: the edge and its icons turn red, nothing is printed */
+/* a rejected credential: the edge and its wash turn red, nothing is printed, and the icons keep
+   their own quiet tone */
 .auth-field--error,
 .auth-field--error:has(input:not(:placeholder-shown)),
-.auth-field--error:has(input:not(:placeholder-shown)):not(:focus-within) {
+.auth-field--error:has(input:not(:placeholder-shown)):not(:focus-within),
+.signup-field--error,
+.signup-field--error:has(input:not(:placeholder-shown)):not(:focus-within) {
   --field-plate: #fdf4f4;
   border-color: var(--auth-error);
 }
-.auth-field--error .auth-field-icon,
-.auth-field--error .auth-eye { color: var(--auth-error); }
 
 /* the text itself: no plate of its own, not even the one Chrome paints for autofill */
-.auth-field input {
+.auth-field input,
+.signup-field input {
   flex: 1;
   min-width: 0;
   display: block;
@@ -306,19 +315,25 @@ body {
   box-shadow: none !important;
   appearance: none;
 }
-.auth-field input::placeholder { color: var(--auth-muted); font-weight: 400; opacity: 1; }
-.auth-field input::selection { background: var(--auth-accent-tint); color: var(--auth-ink); }
-/* the text itself: no plate of its own, not even the one Chrome paints for autofill */
+.auth-field input::placeholder,
+.signup-field input::placeholder { color: var(--auth-muted); font-weight: 400; opacity: 1; }
+.auth-field input::selection,
+.signup-field input::selection { background: var(--auth-accent-tint); color: var(--auth-ink); }
 .auth-field input:-webkit-autofill,
 .auth-field input:-webkit-autofill:hover,
-.auth-field input:-webkit-autofill:focus {
+.auth-field input:-webkit-autofill:focus,
+.signup-field input:-webkit-autofill,
+.signup-field input:-webkit-autofill:hover,
+.signup-field input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--auth-ink);
   caret-color: var(--auth-ink);
   transition: background-color 99999s ease-out;
 }
 
-/* the icons are the glyphs themselves: no plate behind them, at rest or under the pointer */
-.auth-field-icon {
+/* the icons are the glyphs themselves: no plate behind them, one grey at rest and under the
+   pointer, on both cards */
+.auth-field-icon,
+.signup-field-icon {
   flex: 0 0 auto;
   border: 0;
   background: transparent;
@@ -328,17 +343,28 @@ body {
   cursor: pointer;
   transition: color 0.15s ease;
 }
-.auth-field-icon:hover { color: var(--auth-accent-strong); }
+.auth-field-icon:hover,
+.signup-field-icon:hover { color: var(--auth-muted); }
+.auth-field-icon:focus-visible,
+.signup-field-icon:focus-visible,
+.auth-eye:focus-visible,
+.signup-eye:focus-visible {
+  outline: 2px solid var(--auth-accent-edge);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 
 /* the trailing controls sit tight against the text, only as wide as their icon */
-.auth-field-tools {
+.auth-field-tools,
+.signup-field-tools {
   display: flex;
   align-items: center;
   flex: 0 0 auto;
   background: transparent;
 }
 
-.auth-eye {
+.auth-eye,
+.signup-eye {
   display: grid;
   place-items: center;
   width: 22px;
@@ -352,7 +378,8 @@ body {
   cursor: pointer;
   transition: color 0.15s ease;
 }
-.auth-eye:hover { color: var(--auth-ink); }
+.auth-eye:hover,
+.signup-eye:hover { color: var(--auth-muted); }
 
 /* ---------- the two buttons ---------- */
 /* Sign in: the one solid control, full width, the exact height of a field */
@@ -567,7 +594,6 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 /* the icon stands a step above the text under it */
 .auth-overlay-body svg { font-size: 28px; }
 
-/* every line the body prints is 13px: the first one, capitalised in ink, then the muted rest */
 .auth-overlay-body p {
   margin: 0;
   padding: 0;
@@ -579,6 +605,15 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
   text-align: center;
   color: var(--auth-ink);
 }
+.auth-overlay-body p ~ p {
+  font-weight: 400;
+  line-height: 1.35;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--auth-muted);
+}
+
+/* a sheet's last line puts each sentence on its own row, every row centred */
 .auth-overlay-body p ~ p {
   font-weight: 400;
   line-height: 1.35;
@@ -696,84 +731,9 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
   .signup-field-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-.signup-field {
-  --field-plate: var(--auth-field);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 7px 12px;
-  border: 1px solid var(--auth-line);
-  border-radius: var(--field-radius);
-  background: var(--field-plate);
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.signup-field:hover { border-color: var(--auth-accent-edge); }
-.signup-field:focus-within { border-color: var(--auth-accent); }
-/* answered and left alone: the same soft green wash the sign-in box takes */
-.signup-field:has(input:not(:placeholder-shown)):not(:focus-within) {
-  --field-plate: var(--auth-filled);
-  border-color: var(--auth-accent-edge);
-}
-.signup-field:has(input:not(:placeholder-shown):focus) { --field-plate: var(--auth-field); }
-.signup-field--error,
-.signup-field--error:has(input:not(:placeholder-shown)):not(:focus-within) { --field-plate: #fdf4f4; border-color: var(--auth-error); }
-.signup-field--error .signup-field-icon,
-.signup-field--error .signup-eye { color: var(--auth-error); }
-
-.signup-field input {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--auth-ink);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
-  outline: none;
-  box-shadow: none;
-  appearance: none;
-}
-.signup-field input::placeholder { color: var(--auth-muted); font-weight: 400; opacity: 1; }
-.signup-field input:-webkit-autofill,
-.signup-field input:-webkit-autofill:hover,
-.signup-field input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--auth-ink);
-  caret-color: var(--auth-ink);
-  transition: background-color 99999s ease-out;
-}
-
-/* the leading icon opens that box's hint sheet; it has no plate of its own */
-.signup-field-icon {
-  flex: 0 0 auto;
-  border: 0;
-  background: transparent;
-  color: var(--auth-muted);
-  font-size: 14px;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.signup-field-icon:hover { color: var(--auth-accent-strong); }
-.signup-field-icon:focus-visible,
-.signup-eye:focus-visible { outline: 2px solid var(--auth-accent-edge); outline-offset: 2px; border-radius: 4px; }
-
-.signup-field-tools { display: flex; align-items: center; flex: 0 0 auto; }
-.signup-eye {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border: 0;
-  background: transparent;
-  color: var(--auth-muted);
-  font-size: 13px;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-.signup-eye:hover { color: var(--auth-ink); }
+/* the field, its text and its icons are the sign-in card's own blocks above: only the two-to-a-row
+   layout is this page's own */
+.signup-field input { min-width: 0; }
 
 /* the one quiet way back to the sign-in form, the twin of the sign-in card's link */
 .signup-links { display: flex; justify-content: center; margin: 0; padding: 0; }

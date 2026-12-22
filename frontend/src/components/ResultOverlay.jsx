@@ -1,7 +1,7 @@
 import { faCircleCheck, faCircleXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import OverlayShell from './OverlayShell';
+import OverlayShell, { SheetLine } from './OverlayShell';
 import { RESULT_LEADS, RESULT_MESSAGES } from '../lib/resultMessages';
 
 /**
@@ -39,7 +39,7 @@ export default function ResultOverlay({ tone = 'success', operation, label, lead
     <OverlayShell label={label ?? result.label} onClose={onClose}>
       <p>{lead ?? RESULT_LEADS[tone]}</p>
       <FontAwesomeIcon icon={result.icon} size="xl" color={result.color} />
-      <p>{line}</p>
+      <SheetLine>{line}</SheetLine>
     </OverlayShell>
   );
 }

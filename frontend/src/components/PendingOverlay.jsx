@@ -1,7 +1,7 @@
 import { faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-import OverlayShell from './OverlayShell';
+import OverlayShell, { SheetLine } from './OverlayShell';
 
 /**
  * The pending sheet a form shows while the api has not answered yet: the app's own head above
@@ -14,7 +14,7 @@ export default function PendingOverlay({ label = 'Processing', message = 'Proces
     <OverlayShell label={label}>
       <p>Please wait.</p>
       <FontAwesomeIcon icon={faSpinner} size="xl" spin color="var(--auth-accent)" />
-      <p>{message}</p>
+      <SheetLine>{message}</SheetLine>
     </OverlayShell>
   );
 }
