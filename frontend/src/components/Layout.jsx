@@ -122,17 +122,15 @@ export default function Layout({ module, children }) {
     <div className="app-light">
       <div className="shell-body">
         <aside className="sidebar">
-        <div className="sidebar-brand">
-          <TenantMark
-            logo={session?.user?.canteen_logo}
-            initial={session?.user?.canteen_initial}
-            name={session?.user?.canteen_name}
-          />
-          <div className="tenant-info">
+          <div className="sidebar-brand">
+            <TenantMark
+              logo={session?.user?.canteen_logo}
+              initial={session?.user?.canteen_initial}
+              name={session?.user?.canteen_name}
+            />
             <h1 className="tenant-title">{session?.user?.canteen_name ?? 'Canteen'}</h1>
             <p className="tenant-slogan">{session?.user?.canteen_slogan || APP_SLOGAN}</p>
           </div>
-        </div>
         <div className="sidebar-divider" />
         <nav className="sidebar-nav">
           {groups.map((group, groupIndex) => (
