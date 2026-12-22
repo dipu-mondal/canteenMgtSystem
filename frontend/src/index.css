@@ -121,7 +121,9 @@ body {
   margin: 0 0 10px;
   background: var(--auth-accent-tint);
   color: var(--auth-accent-deep);
+  font-size: 34px;
   font-weight: 700;
+  line-height: 1;
   overflow: hidden;
   flex: 0 0 80px;
 }
@@ -163,7 +165,7 @@ body {
 .sidebar-nav-link.active .nav-icon { color: var(--auth-accent-strong); }
 
 /* a card: one quiet box, a 10px head, then its own rows */
-.card { padding: 10px; margin: 0 0 10px; border: 1px solid var(--auth-line); border-radius: 12px; background: var(--auth-field); }
+.card { padding: 10px; margin: 0 0 10px; border: 0; border-radius: 0; background: var(--auth-field); }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 10px; }
 .card-head h2 { margin: 0; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; color: var(--auth-ink); }
 .card-head p { margin: 2px 0 0; }
@@ -253,9 +255,9 @@ body {
 .money { font-variant-numeric: tabular-nums; }
 
 /* a plain button on a page, and its quiet twin */
-.content button { padding: 8px 14px; border: 1px solid var(--auth-accent); border-radius: var(--field-radius); background: var(--auth-accent); color: #ffffff; font-family: inherit; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; }
+.content button:not(.ribbon-account-btn):not(.ribbon-menu-item) { padding: 8px 14px; border: 1px solid var(--auth-accent); border-radius: var(--field-radius); background: var(--auth-accent); color: #ffffff; font-family: inherit; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; cursor: pointer; }
 .content button.ghost { border-color: var(--auth-line); background: transparent; color: var(--auth-ink); }
-.content button:disabled { opacity: 0.6; cursor: not-allowed; }
+.content button:not(.ribbon-account-btn):not(.ribbon-menu-item):disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* a notice board: one item per row, its date in small ink */
 .notices { display: flex; flex-direction: column; gap: 6px; }
@@ -508,27 +510,42 @@ body {
 /* ---------- the app shell ---------- */
 .app-light { align-items:center; min-height:100vh; display:flex; flex-direction:column; }
 .shell-body { display:flex; width:100%; max-width:1280px; flex:1; margin:0 auto; }
-.content { flex:1; padding:10px 10px 58px 10px; }
-.content > * { border-bottom:1px solid #edf1f3; }
+.content { flex:1; padding:0 10px 10px 10px; }
+/* every block directly under the page head: one tone, 5px of air, then the hairline */
+.content > * { padding-bottom: 5px; border-bottom: 1px solid #edf1f3; background: var(--auth-field); border-radius: 0; }
 
-.ribbon { display:flex; align-items:center; gap:16px; height:80px; padding:0 24px; border-bottom:1px solid #edf1f3; background:#fff; }
-.ribbon-id { display:flex; align-items:center; gap:12px; }
-.ribbon-title { margin:0; font-size:14px; font-weight:700; text-transform:uppercase; color:var(--auth-ink); }
-.ribbon-greeting { margin:2px 0 0; color:var(--auth-muted); }
-.ribbon-account-btn { display:inline-flex; align-items:center; gap:8px; padding:0 12px 0 5px; border:1px solid #e4e9ec; border-radius:999px; background:#fff; color:var(--auth-ink); cursor:pointer; font-weight:600; }
-.ribbon-account-btn:hover { background:var(--auth-accent-tint); border-color:var(--auth-accent-edge); }
+/* the bar across the top: one row, everything on its centre line */
+.ribbon { display:flex; align-items:center; gap:16px; height:80px; padding:5px; border-bottom:1px solid #edf1f3; background:#fff; }
+.ribbon > * { display:flex; align-items:center; margin:0; padding:0; min-height:0; }
+.ribbon-id-text { display:flex; flex-direction:column; justify-content:center; margin:0; padding:0; min-width:0; }
+.ribbon-id { display:flex; align-items:center; gap:12px; margin:0; padding:0; }
+.ribbon-title { margin:0; padding:0; font-size:14px; font-weight:700; line-height:1.25; text-transform:uppercase; color:var(--auth-ink); }
+.ribbon-greeting { margin:0; padding:0; font-size:14px; font-weight:400; line-height:1.25; color:var(--auth-muted); }
+.ribbon-account-btn { display:inline-flex; align-items:center; gap:8px; margin:0; padding:4px 10px 4px 5px; border:1px solid #e4e9ec; border-radius:999px; background:#fff; color:var(--auth-ink); cursor:pointer; font-family:inherit; font-size:14px; font-weight:600; line-height:1.25; }
+.ribbon-account-btn:hover { color:var(--auth-accent-deep); border-color:var(--auth-accent-edge); background:var(--auth-accent-tint); }
 .ribbon-menu { position:absolute; top:calc(100% + 6px); right:0; min-width:180px; padding:6px; border:1px solid #e4e9ec; border-radius:10px; background:#fff; box-shadow:0 8px 24px rgba(20,32,30,0.12); z-index:30; }
-.ribbon-menu-item { display:flex; align-items:center; gap:8px; width:100%; padding:8px 10px; border:0; border-radius:6px; background:transparent; color:var(--auth-ink); cursor:pointer; }
-.ribbon-menu-item:hover { background:var(--auth-accent-tint); }
+.ribbon-menu-item { display:flex; align-items:center; gap:8px; width:100%; margin:0; padding:8px 10px; border:0; border-radius:8px; background:#fff; color:var(--auth-ink); font-family:inherit; font-size:14px; font-weight:600; letter-spacing:0; text-transform:none; text-align:left; cursor:pointer; transition:background 0.15s ease, color 0.15s ease; }
+.ribbon-menu-item:hover,
+.ribbon-menu-item:focus-visible { background:var(--auth-accent-tint); color:var(--auth-accent-deep); outline:none; }
 
-button:hover:not(:disabled):not([type='submit']) { background:var(--auth-accent-tint); border-color:var(--auth-accent-edge); color:var(--auth-ink); }
+button:hover:not(:disabled):not([type='submit']):not(.ribbon-account-btn):not(.ribbon-menu-item) { background:var(--auth-accent-tint); border-color:var(--auth-accent-edge); color:var(--auth-ink); }
 .sidebar-nav-link:hover { background:var(--auth-accent-tint); }
 input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 
-.banner { display:flex; align-items:center; gap:2px; padding:12px 14px; border-left:3px solid; border-radius:6px; }
+.banner { display:flex; align-items:center; gap:2px; padding:5px; }
 
-.tenant-logo--ribbon { width:48px; height:48px; flex:0 0 48px; font-size:18px; }
-.tenant-logo--small { width:30px; height:30px; flex:0 0 30px; font-size:12px; }
+/* the mark at the head of a banner line, breathing so the eye finds it */
+.banner-blink { flex:0 0 auto; margin-right:3px; font-size:14px; border-radius:50%; color:#b3403f; animation: banner-blink 1.2s ease-in-out infinite; }
+@keyframes banner-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-blink { animation: none; }
+}
+
+.tenant-logo--ribbon { width:48px; height:48px; flex:0 0 48px; margin:0; padding:0; font-size:22px; }
+.tenant-logo--small { width:30px; height:30px; flex:0 0 30px; margin:0; padding:0; font-size:14px; }
 
 /* ---------- the overlay sheet, sized once and for all ---------- */
 /* the page dims behind, the 350px sheet sits in the middle, one cross in its top right corner */
@@ -803,14 +820,13 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 .signup-links input[type='button']:focus { color: var(--auth-accent-deep); text-decoration: underline; }
 
 /* ---------- the pieces the ribbon and the side column add ---------- */
-.ribbon-id-text { min-width: 0; }
-.ribbon-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
-.ribbon-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--auth-line); border-radius: 999px; background: var(--auth-field); color: var(--auth-muted); }
+.ribbon-right { display:flex; align-items:center; gap:10px; margin:0 0 0 auto; padding:0; }
+.ribbon-pill { display:inline-flex; align-items:center; gap:6px; margin:0; padding:6px 10px; border:1px solid var(--auth-line); border-radius:999px; background:var(--auth-field); color:var(--auth-muted); font-size:14px; }
 .ribbon-pill-icon { color: var(--auth-accent-strong); }
 .ribbon-pill-text { font-variant-numeric: tabular-nums; }
-.ribbon-account { position: relative; }
+.ribbon-account { position:relative; display:flex; align-items:center; margin:0; padding:0; }
 .ribbon-account-chevron { color: var(--auth-muted); }
-.ribbon-account-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ribbon-account-name { margin:0; padding:0; white-space:nowrap; }
 .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* a quiet row of two controls at the end of a card's body */
