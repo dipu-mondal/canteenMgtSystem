@@ -154,6 +154,14 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
             Route::get('context', [ReportController::class, 'context'])->middleware('role:ORG_ADMIN,MANAGER');
             Route::get('meals', [ReportController::class, 'meals'])->middleware('role:ORG_ADMIN,MANAGER');
             Route::get('deposits', [ReportController::class, 'deposits'])->middleware('role:ORG_ADMIN,MANAGER');
+            // the Org Admin's period reports: From and To days on every one
+            Route::middleware('role:ORG_ADMIN')->group(function () {
+                Route::get('transactions', [ReportController::class, 'transactions']);
+                Route::get('payments', [ReportController::class, 'payments']);
+                Route::get('managers', [ReportController::class, 'managers']);
+                Route::get('roster-changes', [ReportController::class, 'rosterChanges']);
+                Route::get('staff-tenure', [ReportController::class, 'staffTenure']);
+            });
             Route::get('me', [ReportController::class, 'me'])->middleware('role:MANAGER,MEMBER');
         });
     });

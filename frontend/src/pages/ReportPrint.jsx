@@ -11,9 +11,12 @@ import { money, shortDate } from '../lib/format';
 import {
   BALANCE_LABELS,
   BOOKING_STATUS_LABELS,
+  EVENT_LABELS,
   METHOD_LABELS,
   ROLE_LABELS,
   STATUS_LABELS,
+  TXN_TYPE_LABELS,
+  TXN_TYPE_SHORT,
   reportByKey,
   reportsFor,
 } from '../lib/reportCatalog';
@@ -30,11 +33,41 @@ const sum = (rows, key) => rows.reduce((total, row) => total + Number(row[key] ?
 const inRange = (day, from, to) => (!from || shortDate(day) >= from) && (!to || shortDate(day) <= to);
 const range = (from, to) => (from || to ? `${from || 'start'} → ${to || 'end'}` : null);
 
+/** A YYYY-MM-DD day as "01 Jun 2026"; anything else as it came. */
+const dayLabel = (day) => {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(day ?? '')) return day || '—';
+  const [year, mon, date] = day.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(year, mon - 1, date)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+};
+const periodLabel = (from, to) => `${dayLabel(from)} – ${dayLabel(to)}`;
+
+/** A tenure as "1 y 3 m 9 d", leaving out the parts that are zero. */
+const tenureLabel = (tenure) => {
+  if (!tenure) return '—';
+  const parts = [[tenure.years, 'y'], [tenure.months, 'm'], [tenure.days, 'd']].filter(([value]) => value > 0);
+  return parts.length ? parts.map(([value, unit]) => `${value} ${unit}`).join(' ') : '0 d';
+};
+
+const PERIOD_SOURCES = {
+  transactions: ['/reports/transactions', { txn_type: 'type' }],
+  payments: ['/reports/payments', {}],
+  managers: ['/reports/managers', {}],
+  'roster-changes': ['/reports/roster-changes', { event: 'event' }],
+  'staff-tenure': ['/reports/staff-tenure', { staff: 'staff_id' }],
+};
+
 /** Where each report reads its figures, built from the picked options. */
 function sourceFor(key, q) {
   const month = q.get('month');
   const params = new URLSearchParams();
   if (month) params.set('month', month);
+
+  if (PERIOD_SOURCES[key]) {
+    const [path, renames] = PERIOD_SOURCES[key];
+    const period = new URLSearchParams({ from: q.get('from') ?? '', to: q.get('to') ?? '' });
+    for (const [option, name] of Object.entries(renames)) if (q.get(option)) period.set(name, q.get(option));
+    return `${path}?${period}`;
+  }
 
   switch (key) {
     case 'summary':
@@ -55,8 +88,6 @@ function sourceFor(key, q) {
       return '/admin/users';
     case 'staff':
       return '/admin/staff';
-    case 'payments':
-      return '/admin/billing';
     case 'my-statement':
       return '/reports/me';
     default:
@@ -68,7 +99,8 @@ function sourceFor(key, q) {
  * Turns one api answer into what the sheet prints: the period line, the filter list, and the
  * sections (a block of headline figures or a table with an optional totals row).
  */
-function buildReport(key, data, q, people) {
+function buildReport(key, data, q, context) {
+  const people = context?.people ?? [];
   const personName = (id) => people.find((person) => String(person.id) === String(id))?.name ?? `#${id}`;
   const filters = [];
   const member = q.get('member');
@@ -299,26 +331,146 @@ function buildReport(key, data, q, people) {
       };
     }
 
-    case 'payments': {
-      const from = q.get('from');
-      const to = q.get('to');
-      const rows = (data.billing?.history ?? []).filter((payment) => inRange(payment.paid_at, from, to));
-      if (range(from, to)) filters.push(['Paid between', range(from, to)]);
+    case 'transactions': {
+      const rows = data.rows ?? [];
+      const t = data.totals ?? {};
+      const type = q.get('txn_type');
+      if (type) filters.push(['Type', TXN_TYPE_LABELS[type]]);
       return {
-        period: range(from, to) ?? 'All payments',
+        period: periodLabel(data.from, data.to),
         filters,
-        sections: [{
-          kind: 'table',
-          title: 'Payment history',
-          head: ['Sl', 'Paid on', 'Method', 'Reference', 'Covers', 'Amount'],
-          align: ['center', 'left', 'left', 'left', 'left', 'right'],
-          rows: rows.map((payment, index) => [
-            index + 1, shortDate(payment.paid_at), payment.method === 'CASH' ? 'Cash' : 'Online', payment.transaction_ref || '—',
-            `${shortDate(payment.period_start)} → ${shortDate(payment.period_end)}`, money(payment.amount),
-          ]),
-          foot: rows.length ? ['', '', '', '', 'Total', money(sum(rows, 'amount'))] : null,
-          empty: 'No payment to the software company yet.',
-        }],
+        sections: [
+          {
+            kind: 'figures',
+            items: [['Transactions', t.count ?? 0], ['Money in', money(t.in)], ['Money out', money(t.out)], ['Net', money(t.net)]],
+          },
+          {
+            kind: 'table',
+            title: 'Transactions',
+            head: ['Sl', 'Date', 'Type', 'Description', 'Method', 'Ref / by', 'In', 'Out', 'Balance'],
+            align: ['center', 'left', 'left', 'left', 'left', 'left', 'right', 'right', 'right'],
+            rows: rows.map((row, index) => [
+              index + 1, shortDate(row.date), TXN_TYPE_SHORT[row.type] ?? row.type, row.description, row.method, row.reference || '—',
+              row.in ? money(row.in) : '', row.out ? money(row.out) : '',
+              <strong key="bal" className={Number(row.balance) < 0 ? 'report-due' : ''}>{money(row.balance)}</strong>,
+            ]),
+            foot: rows.length ? ['', '', '', '', '', 'Total', money(t.in), money(t.out), money(t.net)] : null,
+            empty: 'No transaction in this period.',
+          },
+        ],
+      };
+    }
+
+    case 'payments': {
+      const rows = data.rows ?? [];
+      const t = data.totals ?? {};
+      return {
+        period: periodLabel(data.from, data.to),
+        filters,
+        sections: [
+          {
+            kind: 'figures',
+            items: [['Payments', t.count ?? 0], ['Cash', money(t.cash)], ['Online', money(t.online)], ['Total paid', money(t.amount)]],
+          },
+          {
+            kind: 'table',
+            title: 'Payment history',
+            head: ['Sl', 'Paid on', 'Method', 'Reference', 'Covers', 'Amount'],
+            align: ['center', 'left', 'left', 'left', 'left', 'right'],
+            rows: rows.map((payment, index) => [
+              index + 1, shortDate(payment.paid_at), payment.method === 'CASH' ? 'Cash' : 'Online', payment.transaction_ref || '—',
+              `${shortDate(payment.period_start)} → ${shortDate(payment.period_end)}`, money(payment.amount),
+            ]),
+            foot: rows.length ? ['', '', '', '', 'Total', money(t.amount)] : null,
+            empty: 'No payment to the software company in this period.',
+          },
+        ],
+      };
+    }
+
+    case 'managers': {
+      const rows = data.rows ?? [];
+      const t = data.totals ?? {};
+      const statusLabel = { CURRENT: 'Current', ENDED: 'Ended', SCHEDULED: 'Scheduled' };
+      return {
+        period: periodLabel(data.from, data.to),
+        filters,
+        sections: [
+          {
+            kind: 'figures',
+            items: [['Managers', t.managers ?? 0], ['Terms', t.terms ?? 0], ['Current', rows.find((row) => row.status === 'CURRENT')?.name ?? '—'], ['Scheduled', rows.filter((row) => row.status === 'SCHEDULED').length]],
+          },
+          {
+            kind: 'table',
+            title: 'Manager terms',
+            head: ['Sl', 'Manager', 'Phone', 'From', 'To', 'Days in period', 'Status'],
+            align: ['center', 'left', 'left', 'left', 'left', 'center', 'left'],
+            rows: rows.map((row, index) => [
+              index + 1, row.name, row.phone || '—', shortDate(row.started_on),
+              row.ended_on ? shortDate(row.ended_on) : (row.planned_end_on ? `${shortDate(row.planned_end_on)} (set)` : 'Present'),
+              row.status === 'SCHEDULED' ? '—' : row.days_in_period, statusLabel[row.status] ?? row.status,
+            ]),
+            empty: 'No manager held the role in this period.',
+          },
+        ],
+        note: 'Manager terms are recorded from the day this report was added; a handover before that day was not kept.',
+      };
+    }
+
+    case 'roster-changes': {
+      const rows = data.rows ?? [];
+      const t = data.totals ?? {};
+      const event = q.get('event');
+      if (event) filters.push(['Event', EVENT_LABELS[event]]);
+      return {
+        period: periodLabel(data.from, data.to),
+        filters,
+        sections: [
+          {
+            kind: 'figures',
+            items: [['Added', t.added ?? 0], ['Released', t.released ?? 0], ['Net change', t.net > 0 ? `+${t.net}` : (t.net ?? 0)], ['Events', rows.length]],
+          },
+          {
+            kind: 'table',
+            title: 'Additions and releases',
+            head: ['Sl', 'Date', 'Event', 'Name', 'Login ID', 'Role', 'Phone'],
+            align: ['center', 'left', 'left', 'left', 'left', 'left', 'left'],
+            rows: rows.map((row, index) => [
+              index + 1, shortDate(row.date),
+              <strong key="event" className={row.event === 'RELEASED' ? 'report-due' : ''}>{row.event === 'ADDED' ? 'Added' : 'Released'}</strong>,
+              row.name, row.login_id, row.role === 'MANAGER' ? 'Manager' : 'Member', row.phone || '—',
+            ]),
+            empty: 'No account was added or released in this period.',
+          },
+        ],
+      };
+    }
+
+    case 'staff-tenure': {
+      const rows = data.rows ?? [];
+      const t = data.totals ?? {};
+      const staffId = q.get('staff');
+      if (staffId) filters.push(['Staff member', (context?.staff ?? []).find((person) => String(person.id) === staffId)?.name ?? `#${staffId}`]);
+      return {
+        period: periodLabel(data.from, data.to),
+        filters,
+        sections: [
+          {
+            kind: 'figures',
+            items: [['Staff', t.staff ?? 0], ['Working now', rows.filter((row) => row.status === 'ACTIVE').length], ['Left', rows.filter((row) => row.status !== 'ACTIVE').length], ['Days in period', t.days_in_period ?? 0]],
+          },
+          {
+            kind: 'table',
+            title: 'Staff tenure',
+            head: ['Sl', 'Name', 'Job', 'Joined', 'Left', 'Tenure', 'Days in period', 'Salary / month'],
+            align: ['center', 'left', 'left', 'left', 'left', 'left', 'center', 'right'],
+            rows: rows.map((row, index) => [
+              index + 1, row.name, row.job_label, shortDate(row.joined_on), row.left_on ? shortDate(row.left_on) : 'Working',
+              tenureLabel(row.tenure), row.days_in_period, row.monthly_salary === null ? '—' : money(row.monthly_salary),
+            ]),
+            empty: staffId ? 'This staff member has no record.' : 'No staff member worked here in this period.',
+          },
+        ],
       };
     }
 
@@ -363,7 +515,8 @@ function Figures({ section }) {
 }
 
 function ReportTable({ section }) {
-  const cls = (index) => `report-${section.align?.[index] ?? 'left'}`;
+  // a day (2026-12-21) never breaks over two lines
+  const cls = (index, cell) => `report-${section.align?.[index] ?? 'left'}${typeof cell === 'string' && /^\d{4}-\d{2}-\d{2}/.test(cell) ? ' report-day' : ''}`;
   return (
     <section className="report-section">
       {section.title && <h3 className="report-section-title">{section.title}</h3>}
@@ -377,7 +530,7 @@ function ReportTable({ section }) {
             </thead>
             <tbody>
               {section.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>{row.map((cell, index) => <td key={index} className={cls(index)}>{cell}</td>)}</tr>
+                <tr key={rowIndex}>{row.map((cell, index) => <td key={index} className={cls(index, cell)}>{cell}</td>)}</tr>
               ))}
             </tbody>
             {section.foot && (
@@ -432,7 +585,7 @@ function ReportSheet() {
   const { data, error } = useApi(sourceFor(type, query), ready);
   const { data: context, loading: contextLoading } = useApi('/reports/context', ready);
 
-  const built = data ? buildReport(type, data, query, context?.people ?? []) : null;
+  const built = data ? buildReport(type, data, query, context) : null;
 
   useEffect(() => {
     if (!report) return undefined;
@@ -495,6 +648,8 @@ function ReportSheet() {
             ? <Figures key={index} section={section} />
             : <ReportTable key={index} section={section} />
         ))}
+
+        {built.note && <p className="report-note">{built.note}</p>}
 
         <footer className="report-signatures">
           <div><span />Prepared by</div>

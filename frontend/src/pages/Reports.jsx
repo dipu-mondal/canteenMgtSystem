@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
+  faArrowRightArrowLeft,
   faCalendarDay,
   faCalendarDays,
   faChevronRight,
   faFilter,
   faMoneyBillWave,
+  faUserGear,
+  faUserPlus,
   faScaleBalanced,
   faToggleOn,
   faUser,
@@ -21,11 +24,13 @@ import { Card } from '../components/ui';
 import {
   BALANCE_LABELS,
   BOOKING_STATUS_LABELS,
+  EVENT_LABELS,
   METHOD_LABELS,
   REPORT_GROUPS,
   REPORT_HINTS,
   ROLE_LABELS,
   STATUS_LABELS,
+  TXN_TYPE_LABELS,
   defaultOptions,
   optionsQuery,
   reportsFor,
@@ -71,6 +76,7 @@ function OptionsSheet({ report, context, onClose }) {
   const navigate = useNavigate();
   const months = context?.months ?? [];
   const people = context?.people ?? [];
+  const staff = context?.staff ?? [];
   const [options, setOptions] = useState(() => defaultOptions(report, months));
   const [help, setHelp] = useState(null);
   const [problem, setProblem] = useState('');
@@ -82,11 +88,17 @@ function OptionsSheet({ report, context, onClose }) {
     // a new month moves the day range with it, so a stale day never points outside the month
     setOptions((current) => (key === 'month' ? { ...current, month: value, from: has('from') ? '' : undefined, to: has('to') ? '' : undefined } : { ...current, [key]: value }));
   };
-  const bounds = report.key === 'payments' ? {} : monthBounds(options.month);
+  // the day pickers stay inside the picked month; a period report runs across months
+  const bounds = has('month') ? monthBounds(options.month) : {};
   const needsMonth = has('month') && months.length === 0;
+  const period = Boolean(report.period);
 
   const generate = (event) => {
     event.preventDefault();
+    if (period && (!options.from || !options.to)) {
+      setProblem('Pick both the From and the To date.');
+      return;
+    }
     if (options.from && options.to && options.from > options.to) {
       setProblem('The From date must be on or before the To date.');
       return;
@@ -123,10 +135,28 @@ function OptionsSheet({ report, context, onClose }) {
             </select>)}
 
           {has('from') && line('from', faCalendarDay,
-            <input type="date" aria-label="From date" title="From date" value={options.from} min={bounds.min} max={bounds.max} onChange={set('from')} />)}
+            <input type="date" aria-label="From date" title="From date" value={options.from} min={bounds.min} max={bounds.max} onChange={set('from')} required={period} />)}
 
           {has('to') && line('to', faCalendarDay,
-            <input type="date" aria-label="To date" title="To date" value={options.to} min={bounds.min} max={bounds.max} onChange={set('to')} />)}
+            <input type="date" aria-label="To date" title="To date" value={options.to} min={bounds.min} max={bounds.max} onChange={set('to')} required={period} />)}
+
+          {has('txn_type') && line('txn_type', faArrowRightArrowLeft,
+            <select aria-label="Transaction type" title="Transaction type" value={options.txn_type} onChange={set('txn_type')}>
+              {Object.entries(TXN_TYPE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>)}
+
+          {has('event') && line('event', faUserPlus,
+            <select aria-label="Event" title="Event" value={options.event} onChange={set('event')}>
+              {Object.entries(EVENT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>)}
+
+          {has('staff') && line('staff', faUserGear,
+            <select aria-label="Staff member" title="Staff member" value={options.staff} onChange={set('staff')}>
+              <option value="">All staff</option>
+              {staff.map((person) => (
+                <option key={person.id} value={person.id}>{person.name} · {person.job_label}{person.status === 'INACTIVE' ? ' (left)' : ''}</option>
+              ))}
+            </select>)}
 
           {has('method') && line('method', faMoneyBillWave,
             <select aria-label="Method" title="Method" value={options.method} onChange={set('method')}>

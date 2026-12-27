@@ -1,10 +1,14 @@
 import {
+  faArrowRightArrowLeft,
   faBasketShopping,
+  faBusinessTime,
   faChartPie,
   faCreditCard,
   faFileInvoiceDollar,
+  faIdBadge,
   faMoneyBillWave,
   faReceipt,
+  faUserPlus,
   faUserTie,
   faUsers,
   faUsersGear,
@@ -18,14 +22,66 @@ import {
  *
  *   roles   who sees the tile (the manager shares the page but not the admin-only lists)
  *   fields  the options the sheet asks for, in order
+ *   period  a report read between a From and a To day, both required; the sheet opens on this
+ *           month ('month') or this year so far ('year')
  */
 export const REPORT_GROUPS = [
+  { key: 'period', label: 'Period reports', note: 'The Org Admin’s reports for any span of days.' },
   { key: 'finance', label: 'Financial reports', note: 'Money in and money out for one monthly session.' },
   { key: 'operations', label: 'Operations reports', note: 'Meals served and the people who run the canteen.' },
-  { key: 'billing', label: 'Billing reports', note: 'What the canteen paid to the software company.' },
 ];
 
 export const REPORTS = [
+  {
+    key: 'transactions',
+    group: 'period',
+    title: 'Transaction History',
+    blurb: 'Every deposit, bazar, fixed cost and subscription payment, with a running balance.',
+    icon: faArrowRightArrowLeft,
+    roles: ['ORG_ADMIN'],
+    fields: ['from', 'to', 'txn_type'],
+    period: 'month',
+  },
+  {
+    key: 'payments',
+    group: 'period',
+    title: 'Subscription Payments',
+    blurb: 'Each payment to the software company and the months it covers.',
+    icon: faCreditCard,
+    roles: ['ORG_ADMIN'],
+    fields: ['from', 'to'],
+    period: 'year',
+  },
+  {
+    key: 'managers',
+    group: 'period',
+    title: 'Manager History',
+    blurb: 'Who was the manager, from when to when, and any handover ahead.',
+    icon: faIdBadge,
+    roles: ['ORG_ADMIN'],
+    fields: ['from', 'to'],
+    period: 'year',
+  },
+  {
+    key: 'roster-changes',
+    group: 'period',
+    title: 'User Addition & Release',
+    blurb: 'Members and managers added to the roster or released from it.',
+    icon: faUserPlus,
+    roles: ['ORG_ADMIN'],
+    fields: ['from', 'to', 'event'],
+    period: 'year',
+  },
+  {
+    key: 'staff-tenure',
+    group: 'period',
+    title: 'Staff Tenure',
+    blurb: 'How long a staff member has worked here, and the days inside the period.',
+    icon: faBusinessTime,
+    roles: ['ORG_ADMIN'],
+    fields: ['from', 'to', 'staff'],
+    period: 'year',
+  },
   {
     key: 'summary',
     group: 'finance',
@@ -107,28 +163,31 @@ export const REPORTS = [
     roles: ['MANAGER'],
     fields: [],
   },
-  {
-    key: 'payments',
-    group: 'billing',
-    title: 'Subscription Payments',
-    blurb: 'Each payment to the software company and what it covers.',
-    icon: faCreditCard,
-    roles: ['ORG_ADMIN'],
-    fields: ['from', 'to'],
-  },
 ];
 
 export const reportByKey = (key) => REPORTS.find((report) => report.key === key) ?? null;
 
 export const reportsFor = (role) => REPORTS.filter((report) => report.roles.includes(role));
 
+/** A day as YYYY-MM-DD in the browser's own time zone (toISOString would shift it to UTC). */
+export function isoDay(date) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 /** The picks each field starts on, so Generate report works without touching a thing. */
-export function defaultOptions(report, months) {
+export function defaultOptions(report, months, now = new Date()) {
   const options = {};
+  // a period report opens on this month or this year, up to today
+  const periodStart = report.period === 'year'
+    ? new Date(now.getFullYear(), 0, 1)
+    : new Date(now.getFullYear(), now.getMonth(), 1);
   for (const field of report.fields) {
     if (field === 'month') options.month = months[0]?.month_year ?? '';
-    else if (field === 'member') options.member = '';
-    else if (field === 'from' || field === 'to') options[field] = '';
+    else if (field === 'member' || field === 'staff') options[field] = '';
+    else if (field === 'from') options.from = report.period ? isoDay(periodStart) : '';
+    else if (field === 'to') options.to = report.period ? isoDay(now) : '';
+    else if (field === 'txn_type' || field === 'event') options[field] = 'ALL';
     else if (field === 'method') options.method = 'ALL';
     else if (field === 'balance') options.balance = 'ALL';
     else if (field === 'booking_status') options.booking_status = 'ACTIVE';
@@ -159,6 +218,15 @@ export const BOOKING_STATUS_LABELS = {
 };
 export const ROLE_LABELS = { ALL: 'Managers and members', MANAGER: 'Manager', MEMBER: 'Members' };
 export const STATUS_LABELS = { ALL: 'Active and inactive', ACTIVE: 'Active only', INACTIVE: 'Inactive only' };
+export const TXN_TYPE_LABELS = {
+  ALL: 'Every transaction',
+  DEPOSIT: 'Deposits (in)',
+  BAZAR: 'Bazar expenses (out)',
+  FIXED_COST: 'Fixed costs (out)',
+  SUBSCRIPTION: 'Subscription payments (out)',
+};
+export const TXN_TYPE_SHORT = { DEPOSIT: 'Deposit', BAZAR: 'Bazar', FIXED_COST: 'Fixed cost', SUBSCRIPTION: 'Subscription' };
+export const EVENT_LABELS = { ALL: 'Additions and releases', ADDED: 'Additions only', RELEASED: 'Releases only' };
 
 /** The hint sheet each option's leading icon opens. */
 export const REPORT_HINTS = {
@@ -172,11 +240,23 @@ export const REPORT_HINTS = {
   },
   from: {
     title: 'HINT FOR FROM DATE',
-    points: ['The first day the report includes', 'Leave it empty to start at the beginning', 'Must not be after the To date'],
+    points: ['The first day the report includes', 'Required on a period report; elsewhere empty means the start', 'Must not be after the To date'],
   },
   to: {
     title: 'HINT FOR TO DATE',
-    points: ['The last day the report includes', 'Leave it empty to run to the end', 'Must not be before the From date'],
+    points: ['The last day the report includes', 'Required on a period report; elsewhere empty means the end', 'Must not be before the From date'],
+  },
+  txn_type: {
+    title: 'HINT FOR TRANSACTION TYPE',
+    points: ['Deposits are money in from members', 'Bazar, fixed costs and subscription payments are money out', 'Pick Every transaction for all of them'],
+  },
+  event: {
+    title: 'HINT FOR EVENT',
+    points: ['Additions are accounts created in the period', 'Releases are accounts switched off in the period', 'Managers and members are counted, never the org admin'],
+  },
+  staff: {
+    title: 'HINT FOR STAFF',
+    points: ['Leave it on All staff for everyone who worked in the period', 'Pick one name for that staff member only', 'Tenure counts from the joining day'],
   },
   method: {
     title: 'HINT FOR METHOD',

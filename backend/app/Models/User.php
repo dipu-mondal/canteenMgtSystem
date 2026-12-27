@@ -21,6 +21,12 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    /** Every save writes the role history, so a handed-over role is never lost (Manager History). */
+    protected static function booted(): void
+    {
+        static::saved(fn (User $user) => app(\App\Services\RoleHistoryService::class)->track($user));
+    }
+
     protected function casts(): array
     {
         return [

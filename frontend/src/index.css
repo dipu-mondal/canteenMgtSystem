@@ -1367,6 +1367,8 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 .report-center { text-align: center; }
 .report-due { color: var(--auth-error); }
 .report-empty { margin: 0; padding: 14px; border: 1px dashed var(--auth-line); border-radius: 6px; color: var(--auth-muted); text-align: center; }
+.report-day { white-space: nowrap; }
+.report-note { margin: 0 0 10px; font-size: 11px; font-style: italic; color: var(--auth-muted); }
 .report-signatures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin: auto 0 0; padding: 40px 0 0; font-size: 12px; color: var(--auth-muted); text-align: center; }
 .report-signatures span { display: block; margin: 0 0 4px; border-top: 1px solid var(--auth-ink); }
 .report-footline { margin: 14px 0 0; padding: 6px 0 0; border-top: 1px solid var(--auth-line); font-size: 10px; color: var(--auth-muted); text-align: center; }

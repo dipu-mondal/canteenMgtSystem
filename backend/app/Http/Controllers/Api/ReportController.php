@@ -4,13 +4,21 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\BookingStatus;
 use App\Enums\DepositMethod;
+use App\Enums\PaymentMethod;
 use App\Enums\Role;
+use App\Models\BazarExpense;
 use App\Models\CanteenSession;
+use App\Models\FixedCost;
+use App\Models\MemberDeposit;
+use App\Models\RoleTerm;
+use App\Models\StaffMember;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\LedgerService;
 use App\Services\SubscriptionLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /** BR-14 module-based reporting. Guarded by the subscription access middleware. */
 class ReportController extends ApiController
@@ -131,6 +139,16 @@ class ReportController extends ApiController
             ],
             'months' => $months,
             'people' => $people,
+            // the Staff Tenure report picks one staff member; only the org admin keeps the staff
+            'staff' => $request->user()->role === Role::ORG_ADMIN
+                ? StaffMember::query()->where('canteen_id', $canteenId)->orderBy('first_name')->orderBy('last_name')->get()
+                    ->map(fn (StaffMember $s) => [
+                        'id' => $s->id,
+                        'name' => trim($s->first_name.' '.$s->last_name),
+                        'job_label' => $s->jobLabel(),
+                        'status' => $s->status,
+                    ])->all()
+                : [],
         ]);
     }
 
@@ -242,6 +260,319 @@ class ReportController extends ApiController
                 'online' => round($rows->where('method', DepositMethod::ONLINE_MFS->value)->sum('amount'), 2),
                 'amount' => round($rows->sum('amount'), 2),
             ],
+        ]);
+    }
+
+    /** The From and To days every period report is built on, both required, To not before From. */
+    private function period(Request $request, array $extra = []): array
+    {
+        return $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            ...$extra,
+        ]);
+    }
+
+    /** Days of [start, end] that fall inside [from, to], counting both ends; 0 when they miss. */
+    private function overlapDays(Carbon $start, ?Carbon $end, Carbon $from, Carbon $to): int
+    {
+        $first = $start->greaterThan($from) ? $start : $from;
+        $last = $end === null || $end->greaterThan($to) ? $to : $end;
+
+        return $last->lessThan($first) ? 0 : (int) $first->diffInDays($last) + 1;
+    }
+
+    /**
+     * Transaction history: every money movement of the canteen between two days, oldest first —
+     * member deposits in, bazar expenses, fixed costs and subscription payments out. The fixed
+     * costs set aside as the subscription share stay out: the payment to the software company is
+     * that money leaving, and counting both would count it twice.
+     */
+    public function transactions(Request $request): JsonResponse
+    {
+        $data = $this->period($request, ['type' => ['nullable', 'in:ALL,DEPOSIT,BAZAR,FIXED_COST,SUBSCRIPTION']]);
+        $canteenId = $this->canteenId($request->user());
+        $type = $data['type'] ?? 'ALL';
+        $want = fn (string $kind) => $type === 'ALL' || $type === $kind;
+        $inCanteen = fn ($query) => $query->where('canteen_id', $canteenId);
+        $rows = collect();
+
+        if ($want('DEPOSIT')) {
+            $rows = $rows->concat(MemberDeposit::query()->with('user')->whereHas('session', $inCanteen)
+                ->whereDate('deposited_at', '>=', $data['from'])->whereDate('deposited_at', '<=', $data['to'])->get()
+                ->map(fn (MemberDeposit $d) => [
+                    'key' => 'D'.$d->id,
+                    'date' => $d->deposited_at?->toDateString(),
+                    'type' => 'DEPOSIT',
+                    'description' => 'Deposit by '.($d->user?->name ?? 'a member'),
+                    'method' => $d->method === DepositMethod::CASH ? 'Cash' : 'Online',
+                    'reference' => $d->transaction_ref,
+                    'in' => round((float) $d->amount, 2),
+                    'out' => 0.0,
+                ]));
+        }
+
+        if ($want('BAZAR')) {
+            $rows = $rows->concat(BazarExpense::query()->with('recorder')->whereHas('session', $inCanteen)
+                ->whereDate('expense_date', '>=', $data['from'])->whereDate('expense_date', '<=', $data['to'])->get()
+                ->map(fn (BazarExpense $e) => [
+                    'key' => 'B'.$e->id,
+                    'date' => $e->expense_date?->toDateString(),
+                    'type' => 'BAZAR',
+                    'description' => 'Bazar: '.$e->items_summary,
+                    'method' => 'Cash',
+                    'reference' => $e->recorder?->name,
+                    'in' => 0.0,
+                    'out' => round((float) $e->total_amount, 2),
+                ]));
+        }
+
+        if ($want('FIXED_COST')) {
+            $rows = $rows->concat(FixedCost::query()->with('session')->whereHas('session', $inCanteen)
+                ->where('is_subscription', false)->get()
+                ->map(fn (FixedCost $c) => [
+                    'key' => 'F'.$c->id,
+                    // a cost with no start day of its own belongs to the first day of its month
+                    'date' => ($c->effective_from ?? $c->session?->monthStart())?->toDateString(),
+                    'type' => 'FIXED_COST',
+                    'description' => 'Fixed cost: '.$c->title,
+                    'method' => '—',
+                    'reference' => $c->session?->month_year,
+                    'in' => 0.0,
+                    'out' => round((float) $c->monthly_amount, 2),
+                ])
+                ->filter(fn (array $row) => $row['date'] !== null && $row['date'] >= $data['from'] && $row['date'] <= $data['to']));
+        }
+
+        if ($want('SUBSCRIPTION')) {
+            $rows = $rows->concat(SubscriptionPayment::query()->where('canteen_id', $canteenId)
+                ->whereDate('paid_at', '>=', $data['from'])->whereDate('paid_at', '<=', $data['to'])->get()
+                ->map(fn (SubscriptionPayment $p) => [
+                    'key' => 'S'.$p->id,
+                    'date' => $p->paid_at?->toDateString(),
+                    'type' => 'SUBSCRIPTION',
+                    'description' => 'Subscription payment to the software company',
+                    'method' => $p->method === PaymentMethod::CASH ? 'Cash' : 'Online',
+                    'reference' => $p->transaction_ref,
+                    'in' => 0.0,
+                    'out' => round((float) $p->amount, 2),
+                ]));
+        }
+
+        $running = 0.0;
+        $rows = $rows->sortBy([['date', 'asc'], ['key', 'asc']])->values()
+            ->map(function (array $row) use (&$running) {
+                $running = round($running + $row['in'] - $row['out'], 2);
+                unset($row['key']);
+
+                return $row + ['balance' => $running];
+            });
+
+        $in = round($rows->sum('in'), 2);
+        $out = round($rows->sum('out'), 2);
+
+        return response()->json([
+            'report' => 'TRANSACTIONS',
+            'from' => $data['from'],
+            'to' => $data['to'],
+            'rows' => $rows->all(),
+            'totals' => ['count' => $rows->count(), 'in' => $in, 'out' => $out, 'net' => round($in - $out, 2)],
+        ]);
+    }
+
+    /** Subscription payment history: each payment to the software company made between two days. */
+    public function payments(Request $request): JsonResponse
+    {
+        $data = $this->period($request);
+
+        $rows = SubscriptionPayment::query()
+            ->where('canteen_id', $this->canteenId($request->user()))
+            ->whereDate('paid_at', '>=', $data['from'])
+            ->whereDate('paid_at', '<=', $data['to'])
+            ->orderBy('paid_at')
+            ->get()
+            ->map(fn (SubscriptionPayment $p) => [
+                'id' => $p->id,
+                'paid_at' => $p->paid_at?->toDateString(),
+                'method' => $p->method->value,
+                'transaction_ref' => $p->transaction_ref,
+                'period_start' => $p->period_start?->toDateString(),
+                'period_end' => $p->period_end?->toDateString(),
+                'amount' => round((float) $p->amount, 2),
+            ]);
+
+        return response()->json([
+            'report' => 'PAYMENTS',
+            'from' => $data['from'],
+            'to' => $data['to'],
+            'rows' => $rows->values()->all(),
+            'totals' => [
+                'count' => $rows->count(),
+                'cash' => round($rows->where('method', PaymentMethod::CASH->value)->sum('amount'), 2),
+                'online' => round($rows->where('method', PaymentMethod::ONLINE->value)->sum('amount'), 2),
+                'amount' => round($rows->sum('amount'), 2),
+            ],
+        ]);
+    }
+
+    /**
+     * Manager history: every manager term that ran at any time between two days, with the days of
+     * the term inside the period, and a handover already set to start inside it.
+     */
+    public function managers(Request $request): JsonResponse
+    {
+        $data = $this->period($request);
+        $canteenId = $this->canteenId($request->user());
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->startOfDay();
+        // a running term is counted up to today, never into days that have not come
+        $today = Carbon::today();
+
+        $rows = RoleTerm::query()->with('user')
+            ->where('canteen_id', $canteenId)
+            ->where('role', Role::MANAGER->value)
+            ->whereDate('started_on', '<=', $data['to'])
+            ->where(fn ($q) => $q->whereNull('ended_on')->orWhereDate('ended_on', '>=', $data['from']))
+            ->orderBy('started_on')
+            ->get()
+            ->map(fn (RoleTerm $t) => [
+                'user_id' => $t->user_id,
+                'name' => $t->user?->name,
+                'phone' => $t->user?->phone,
+                'started_on' => $t->started_on->toDateString(),
+                'ended_on' => $t->ended_on?->toDateString(),
+                'planned_end_on' => $t->planned_end_on?->toDateString(),
+                'status' => $t->ended_on === null ? 'CURRENT' : 'ENDED',
+                'days_in_period' => $this->overlapDays($t->started_on, $t->ended_on ?? $today, $from, $to),
+            ]);
+
+        $scheduled = User::query()
+            ->where('canteen_id', $canteenId)
+            ->whereNotNull('scheduled_role_starts_on')
+            ->whereDate('scheduled_role_starts_on', '>=', $data['from'])
+            ->whereDate('scheduled_role_starts_on', '<=', $data['to'])
+            ->get()
+            ->map(fn (User $u) => [
+                'user_id' => $u->id,
+                'name' => $u->name,
+                'phone' => $u->phone,
+                'started_on' => $u->scheduled_role_starts_on->toDateString(),
+                'ended_on' => null,
+                'planned_end_on' => $u->scheduled_role_ends_on?->toDateString(),
+                'status' => 'SCHEDULED',
+                'days_in_period' => 0,
+            ]);
+
+        $rows = $rows->concat($scheduled)->values();
+
+        return response()->json([
+            'report' => 'MANAGERS',
+            'from' => $data['from'],
+            'to' => $data['to'],
+            'rows' => $rows->all(),
+            'totals' => [
+                'managers' => $rows->where('status', '!=', 'SCHEDULED')->pluck('user_id')->unique()->count(),
+                'terms' => $rows->where('status', '!=', 'SCHEDULED')->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * User addition and release: every manager or member account added between two days, and every
+     * one released (switched off) between them, in date order.
+     */
+    public function rosterChanges(Request $request): JsonResponse
+    {
+        $data = $this->period($request, ['event' => ['nullable', 'in:ALL,ADDED,RELEASED']]);
+        $canteenId = $this->canteenId($request->user());
+        $event = $data['event'] ?? 'ALL';
+
+        $base = fn () => User::query()
+            ->where('canteen_id', $canteenId)
+            ->whereIn('role', [Role::MANAGER->value, Role::MEMBER->value]);
+
+        $row = fn (User $u, string $kind, string $date) => [
+            'date' => $date,
+            'event' => $kind,
+            'user_id' => $u->id,
+            'name' => $u->name,
+            'login_id' => $u->login_id,
+            'role' => $u->role->value,
+            'phone' => $u->phone,
+        ];
+
+        $added = $event === 'RELEASED' ? collect() : $base()
+            ->whereDate('created_at', '>=', $data['from'])->whereDate('created_at', '<=', $data['to'])->get()
+            ->map(fn (User $u) => $row($u, 'ADDED', $u->created_at->toDateString()));
+
+        $released = $event === 'ADDED' ? collect() : $base()
+            ->whereNotNull('deactivated_on')
+            ->whereDate('deactivated_on', '>=', $data['from'])->whereDate('deactivated_on', '<=', $data['to'])->get()
+            ->map(fn (User $u) => $row($u, 'RELEASED', $u->deactivated_on->toDateString()));
+
+        $rows = $added->concat($released)->sortBy([['date', 'asc'], ['event', 'asc'], ['name', 'asc']])->values();
+
+        return response()->json([
+            'report' => 'ROSTER_CHANGES',
+            'from' => $data['from'],
+            'to' => $data['to'],
+            'rows' => $rows->all(),
+            'totals' => [
+                'added' => $added->count(),
+                'released' => $released->count(),
+                'net' => $added->count() - $released->count(),
+            ],
+        ]);
+    }
+
+    /**
+     * Staff tenure: how long each staff member (or one picked staff member) has worked here — the
+     * joining and leaving days, the whole tenure, and the days of it inside the period.
+     */
+    public function staffTenure(Request $request): JsonResponse
+    {
+        $data = $this->period($request, ['staff_id' => ['nullable', 'integer']]);
+        $canteenId = $this->canteenId($request->user());
+        $from = Carbon::parse($data['from'])->startOfDay();
+        $to = Carbon::parse($data['to'])->startOfDay();
+        $today = Carbon::today();
+
+        $query = StaffMember::query()->where('canteen_id', $canteenId)->orderBy('joined_on');
+
+        if (! empty($data['staff_id'])) {
+            $query->where('id', $data['staff_id']);
+        } else {
+            // the whole staff: only those who worked here at some point in the period
+            $query->whereDate('joined_on', '<=', $data['to'])
+                ->where(fn ($q) => $q->whereNull('deactivated_on')->orWhereDate('deactivated_on', '>=', $data['from']));
+        }
+
+        $rows = $query->get()->map(function (StaffMember $s) use ($from, $to, $today) {
+            $left = $s->status === 'INACTIVE' ? ($s->deactivated_on ?? $today) : null;
+            $end = $left ?? $today;
+            $span = $s->joined_on->diff($end);
+
+            return [
+                'id' => $s->id,
+                'name' => trim($s->first_name.' '.$s->last_name),
+                'job_label' => $s->jobLabel(),
+                'phone' => $s->phone,
+                'joined_on' => $s->joined_on->toDateString(),
+                'left_on' => $left?->toDateString(),
+                'status' => $s->status,
+                'tenure' => ['years' => $span->y, 'months' => $span->m, 'days' => $span->d],
+                'tenure_days' => $end->lessThan($s->joined_on) ? 0 : (int) $s->joined_on->diffInDays($end) + 1,
+                'days_in_period' => $this->overlapDays($s->joined_on, $end, $from, $to),
+                'monthly_salary' => $s->monthly_salary === null ? null : round((float) $s->monthly_salary, 2),
+            ];
+        });
+
+        return response()->json([
+            'report' => 'STAFF_TENURE',
+            'from' => $data['from'],
+            'to' => $data['to'],
+            'rows' => $rows->values()->all(),
+            'totals' => ['staff' => $rows->count(), 'days_in_period' => $rows->sum('days_in_period')],
         ]);
     }
 }
