@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft, faPrint } from '@fortawesome/free-solid-svg-icons';
@@ -6,17 +6,14 @@ import { faArrowLeft, faPrint } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '../auth/AuthContext';
 import PendingOverlay from '../components/PendingOverlay';
 import TenantMark from '../components/TenantMark';
-import { APP_TITLE } from '../lib/branding';
+import { APP_SLOGAN } from '../lib/branding';
 import { money, shortDate } from '../lib/format';
 import {
   BALANCE_LABELS,
   BOOKING_STATUS_LABELS,
   EVENT_LABELS,
   METHOD_LABELS,
-  ROLE_LABELS,
-  STATUS_LABELS,
   TXN_TYPE_LABELS,
-  TXN_TYPE_SHORT,
   reportByKey,
   reportsFor,
 } from '../lib/reportCatalog';
@@ -84,10 +81,6 @@ function sourceFor(key, q) {
       if (q.get('member')) params.set('user_id', q.get('member'));
       if (q.get('booking_status')) params.set('status', q.get('booking_status'));
       return `/reports/meals${params.size ? `?${params}` : ''}`;
-    case 'roster':
-      return '/admin/users';
-    case 'staff':
-      return '/admin/staff';
     case 'my-statement':
       return '/reports/me';
     default:
@@ -97,7 +90,7 @@ function sourceFor(key, q) {
 
 /**
  * Turns one api answer into what the sheet prints: the period line, the filter list, and the
- * sections (a block of headline figures or a table with an optional totals row).
+ * sections: tables, each with an optional totals row. No summary cards.
  */
 function buildReport(key, data, q, context) {
   const people = context?.people ?? [];
@@ -114,16 +107,6 @@ function buildReport(key, data, q, context) {
         period: monthLabel(s.month_year),
         filters: [['Session status', s.status ?? '—']],
         sections: [
-          {
-            kind: 'figures',
-            title: 'At a glance',
-            items: [
-              ['Members', s.member_count ?? 0],
-              ['Total deposits', money(s.total_deposits)],
-              ['Total payable', money(s.total_payable)],
-              ['Cash in hand', money(s.cash_in_hand)],
-            ],
-          },
           {
             kind: 'table',
             title: 'Income and charges',
@@ -192,10 +175,6 @@ function buildReport(key, data, q, context) {
         filters,
         sections: [
           {
-            kind: 'figures',
-            items: [['Deposits', t.count ?? 0], ['Cash', money(t.cash)], ['Online', money(t.online)], ['Total', money(t.amount)]],
-          },
-          {
             kind: 'table',
             title: 'Deposits',
             head: ['Sl', 'Date', 'Member', 'Method', 'Reference', 'Amount'],
@@ -263,10 +242,6 @@ function buildReport(key, data, q, context) {
         filters,
         sections: [
           {
-            kind: 'figures',
-            items: [['Breakfast', t.breakfast_qty ?? 0], ['Lunch', t.lunch_qty ?? 0], ['Dinner', t.dinner_qty ?? 0], ['Meal cost', money(t.cost)]],
-          },
-          {
             kind: 'table',
             title: 'Meals by day',
             head: ['Sl', 'Date', 'Member', 'Breakfast', 'Lunch', 'Dinner', 'Total', 'Status', 'Cost'],
@@ -282,55 +257,6 @@ function buildReport(key, data, q, context) {
       };
     }
 
-    case 'roster': {
-      const role = q.get('role');
-      const status = q.get('status');
-      let rows = (data.users ?? []).filter((user) => user.role === 'MANAGER' || user.role === 'MEMBER');
-      if (role) rows = rows.filter((user) => user.role === role);
-      if (status) rows = rows.filter((user) => user.status === status);
-      if (role) filters.push(['Role', ROLE_LABELS[role]]);
-      if (status) filters.push(['Status', STATUS_LABELS[status]]);
-      return {
-        period: `As of ${shortDate(new Date().toISOString())}`,
-        filters,
-        sections: [{
-          kind: 'table',
-          title: 'Member roster',
-          head: ['Sl', 'Name', 'Login ID', 'Role', 'Phone', 'Address', 'Status'],
-          align: ['center', 'left', 'left', 'left', 'left', 'left', 'left'],
-          rows: rows.map((user, index) => [
-            index + 1, user.name, user.login_id, user.role === 'MANAGER' ? 'Manager' : 'Member', user.phone || '—', user.short_address || '—',
-            user.status === 'ACTIVE' ? 'Active' : 'Inactive',
-          ]),
-          foot: rows.length ? ['', `${rows.length} people`, '', '', '', '', ''] : null,
-          empty: 'Nobody matches these options.',
-        }],
-      };
-    }
-
-    case 'staff': {
-      const status = q.get('status');
-      let rows = data.staff ?? [];
-      if (status) rows = rows.filter((person) => person.status === status);
-      if (status) filters.push(['Status', STATUS_LABELS[status]]);
-      return {
-        period: `As of ${shortDate(new Date().toISOString())}`,
-        filters,
-        sections: [{
-          kind: 'table',
-          title: 'Staff list',
-          head: ['Sl', 'Name', 'Job', 'Phone', 'Address', 'Joined', 'Status'],
-          align: ['center', 'left', 'left', 'left', 'left', 'left', 'left'],
-          rows: rows.map((person, index) => [
-            index + 1, person.name, person.job_label, person.phone || '—', person.short_address || '—', shortDate(person.joined_on),
-            person.status === 'ACTIVE' ? 'Active' : 'Inactive',
-          ]),
-          foot: rows.length ? ['', `${rows.length} staff`, '', '', '', '', ''] : null,
-          empty: 'No staff member matches these options.',
-        }],
-      };
-    }
-
     case 'transactions': {
       const rows = data.rows ?? [];
       const t = data.totals ?? {};
@@ -341,21 +267,22 @@ function buildReport(key, data, q, context) {
         filters,
         sections: [
           {
-            kind: 'figures',
-            items: [['Transactions', t.count ?? 0], ['Money in', money(t.in)], ['Money out', money(t.out)], ['Net', money(t.net)]],
-          },
-          {
             kind: 'table',
-            title: 'Transactions',
-            head: ['Sl', 'Date', 'Type', 'Description', 'Method', 'Ref / by', 'In', 'Out', 'Balance'],
-            align: ['center', 'left', 'left', 'left', 'left', 'left', 'right', 'right', 'right'],
-            rows: rows.map((row, index) => [
-              index + 1, shortDate(row.date), TXN_TYPE_SHORT[row.type] ?? row.type, row.description, row.method, row.reference || '—',
-              row.in ? money(row.in) : '', row.out ? money(row.out) : '',
-              <strong key="bal" className={Number(row.balance) < 0 ? 'report-due' : ''}>{money(row.balance)}</strong>,
-            ]),
-            foot: rows.length ? ['', '', '', '', '', 'Total', money(t.in), money(t.out), money(t.net)] : null,
-            empty: 'No transaction in this period.',
+            title: 'Subscription fund',
+            // only what the Org Admin asks of it: on which day, from whom or to whom, in, out, balance
+            head: ['Date', 'From / to', 'In', 'Out', 'Balance'],
+            align: ['left', 'left', 'right', 'right', 'right'],
+            rows: [
+              // the fund's balance the day the period opens, so every balance below adds up
+              [shortDate(data.from), 'Opening balance', '', '', <strong key="open">{money(t.opening)}</strong>],
+              ...rows.map((row) => [
+                shortDate(row.date), row.party,
+                row.in ? money(row.in) : '', row.out ? money(row.out) : '',
+                <strong key="bal" className={Number(row.balance) < 0 ? 'report-due' : ''}>{money(row.balance)}</strong>,
+              ]),
+            ],
+            // In and Out add up the rows shown; Balance is the fund's at the close of the period
+            foot: ['', 'Total', money(rows.reduce((sum, row) => sum + Number(row.in), 0)), money(rows.reduce((sum, row) => sum + Number(row.out), 0)), money(t.closing)],
           },
         ],
       };
@@ -368,10 +295,6 @@ function buildReport(key, data, q, context) {
         period: periodLabel(data.from, data.to),
         filters,
         sections: [
-          {
-            kind: 'figures',
-            items: [['Payments', t.count ?? 0], ['Cash', money(t.cash)], ['Online', money(t.online)], ['Total paid', money(t.amount)]],
-          },
           {
             kind: 'table',
             title: 'Payment history',
@@ -390,16 +313,11 @@ function buildReport(key, data, q, context) {
 
     case 'managers': {
       const rows = data.rows ?? [];
-      const t = data.totals ?? {};
       const statusLabel = { CURRENT: 'Current', ENDED: 'Ended', SCHEDULED: 'Scheduled' };
       return {
         period: periodLabel(data.from, data.to),
         filters,
         sections: [
-          {
-            kind: 'figures',
-            items: [['Managers', t.managers ?? 0], ['Terms', t.terms ?? 0], ['Current', rows.find((row) => row.status === 'CURRENT')?.name ?? '—'], ['Scheduled', rows.filter((row) => row.status === 'SCHEDULED').length]],
-          },
           {
             kind: 'table',
             title: 'Manager terms',
@@ -419,7 +337,6 @@ function buildReport(key, data, q, context) {
 
     case 'roster-changes': {
       const rows = data.rows ?? [];
-      const t = data.totals ?? {};
       const event = q.get('event');
       if (event) filters.push(['Event', EVENT_LABELS[event]]);
       return {
@@ -427,18 +344,14 @@ function buildReport(key, data, q, context) {
         filters,
         sections: [
           {
-            kind: 'figures',
-            items: [['Added', t.added ?? 0], ['Released', t.released ?? 0], ['Net change', t.net > 0 ? `+${t.net}` : (t.net ?? 0)], ['Events', rows.length]],
-          },
-          {
             kind: 'table',
             title: 'Additions and releases',
-            head: ['Sl', 'Date', 'Event', 'Name', 'Login ID', 'Role', 'Phone'],
+            // each person once, with both days: when added, and when released (— while still here)
+            head: ['Sl', 'Name', 'Login ID', 'Role', 'Phone', 'Added on', 'Released on'],
             align: ['center', 'left', 'left', 'left', 'left', 'left', 'left'],
             rows: rows.map((row, index) => [
-              index + 1, shortDate(row.date),
-              <strong key="event" className={row.event === 'RELEASED' ? 'report-due' : ''}>{row.event === 'ADDED' ? 'Added' : 'Released'}</strong>,
-              row.name, row.login_id, row.role === 'MANAGER' ? 'Manager' : 'Member', row.phone || '—',
+              index + 1, row.name, row.login_id, row.role === 'MANAGER' ? 'Manager' : 'Member', row.phone || '—',
+              shortDate(row.added_on), row.released_on ? shortDate(row.released_on) : '—',
             ]),
             empty: 'No account was added or released in this period.',
           },
@@ -448,17 +361,10 @@ function buildReport(key, data, q, context) {
 
     case 'staff-tenure': {
       const rows = data.rows ?? [];
-      const t = data.totals ?? {};
-      const staffId = q.get('staff');
-      if (staffId) filters.push(['Staff member', (context?.staff ?? []).find((person) => String(person.id) === staffId)?.name ?? `#${staffId}`]);
       return {
         period: periodLabel(data.from, data.to),
         filters,
         sections: [
-          {
-            kind: 'figures',
-            items: [['Staff', t.staff ?? 0], ['Working now', rows.filter((row) => row.status === 'ACTIVE').length], ['Left', rows.filter((row) => row.status !== 'ACTIVE').length], ['Days in period', t.days_in_period ?? 0]],
-          },
           {
             kind: 'table',
             title: 'Staff tenure',
@@ -468,7 +374,7 @@ function buildReport(key, data, q, context) {
               index + 1, row.name, row.job_label, shortDate(row.joined_on), row.left_on ? shortDate(row.left_on) : 'Working',
               tenureLabel(row.tenure), row.days_in_period, row.monthly_salary === null ? '—' : money(row.monthly_salary),
             ]),
-            empty: staffId ? 'This staff member has no record.' : 'No staff member worked here in this period.',
+            empty: q.get('staff') ? 'This staff member has no record.' : 'No staff member worked here in this period.',
           },
         ],
       };
@@ -496,22 +402,6 @@ function buildReport(key, data, q, context) {
     default:
       return null;
   }
-}
-
-function Figures({ section }) {
-  return (
-    <section className="report-section">
-      {section.title && <h3 className="report-section-title">{section.title}</h3>}
-      <div className="report-figures">
-        {section.items.map(([label, value]) => (
-          <div key={label} className="report-figure">
-            <span>{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
 }
 
 function ReportTable({ section }) {
@@ -561,8 +451,31 @@ function Notice({ title, children }) {
 }
 
 /**
+ * The running head and foot of every printed page, set in the page margins: the report on the left,
+ * when it was generated in the middle, who generated it on the right, and only the page number at
+ * the foot. They live in an @page rule written for this report while its sheet is open.
+ */
+function useRunningHead(texts) {
+  const [left, middle, right] = texts;
+  useEffect(() => {
+    if (!left) return undefined;
+    const box = (text) => `content: ${JSON.stringify(text)}; font-family: 'Roboto Condensed', sans-serif; font-size: 14px; color: #4a5b60;`;
+    const style = document.createElement('style');
+    style.dataset.reportRunningHead = '';
+    style.textContent = `@page {
+      @top-left { ${box(left)} text-align: left; }
+      @top-center { ${box(middle)} text-align: center; }
+      @top-right { ${box(right)} text-align: right; }
+      @bottom-center { content: "Page " counter(page) " of " counter(pages); font-family: 'Roboto Condensed', sans-serif; font-size: 14px; color: #4a5b60; }
+    }`;
+    document.head.appendChild(style);
+    return () => style.remove();
+  }, [left, middle, right]);
+}
+
+/**
  * The print preview: the report on an A4 sheet headed with the canteen's letterhead, the options
- * it was built with, its figures and tables, and the signature lines. The toolbar above the sheet
+ * it was built with and its tables; nothing to sign. The toolbar above the sheet
  * goes back to the reports or opens the browser's print dialog (where Save as PDF lives); it never
  * prints on its own. A new address (another report, other options) builds a fresh sheet, so the
  * figures of the last report never show under the next one's title.
@@ -587,6 +500,12 @@ function ReportSheet() {
 
   const built = data ? buildReport(type, data, query, context) : null;
 
+  // the moment the sheet was opened, kept fixed so the head does not change on a re-render
+  const [generatedAt] = useState(() => new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+  const by = role === 'ORG_ADMIN' ? 'ORG ADMIN' : (session?.user?.name ?? 'Manager');
+  const head = report && built ? [`${report.title} Report`, `Generated on ${generatedAt}`, `Generated by ${by}`] : [];
+  useRunningHead(head);
+
   useEffect(() => {
     if (!report) return undefined;
     const before = document.title;
@@ -604,10 +523,8 @@ function ReportSheet() {
   const canteen = context?.canteen ?? {};
   const user = session?.user ?? {};
   const name = canteen.name ?? user.canteen_name ?? 'Canteen';
-  const address = [canteen.address, canteen.area].filter(Boolean).join(', ');
-  const contact = [canteen.phone, canteen.email].filter(Boolean).join(' · ');
-  const generatedAt = new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const by = role === 'ORG_ADMIN' ? 'Org Admin' : (user.name ?? 'Manager');
+  // the same slogan the overlays carry: the canteen's own, else the app's
+  const slogan = canteen.slogan || user.canteen_slogan || APP_SLOGAN;
 
   return (
     <div className="report-print-page">
@@ -620,44 +537,35 @@ function ReportSheet() {
       </div>
 
       <article className="report-paper" aria-label={`${report.title} report`}>
-        <header className="report-letterhead">
-          <TenantMark logo={canteen.logo ?? user.canteen_logo} initial={user.canteen_initial} name={name} size="report" />
-          <div className="report-letterhead-text">
-            <p className="report-org">{name}</p>
-            {canteen.slogan && <p className="report-slogan">{canteen.slogan}</p>}
-            {address && <p className="report-contact">{address}</p>}
-            {contact && <p className="report-contact">{contact}</p>}
-          </div>
-        </header>
+        {/* the page margins on screen; on paper the @page margin boxes print these on every page */}
+        <div className="report-running-head">
+          {head.map((text) => <span key={text}>{text}</span>)}
+        </div>
+        <div className="report-running-foot">Page 1</div>
+
+        {/* the canteen's logo, name and slogan as a faint watermark in the middle of every page */}
+        <div className="report-watermark" aria-hidden="true">
+          <TenantMark logo={canteen.logo ?? user.canteen_logo} initial={user.canteen_initial} name={name} size="watermark" />
+          <p className="report-org">{name}</p>
+          <p className="report-slogan">{slogan}</p>
+        </div>
 
         <div className="report-heading">
           <h1 className="report-title">{report.title} Report</h1>
           <p className="report-period">{built.period}</p>
         </div>
 
-        <dl className="report-meta">
-          {built.filters.map(([label, value]) => (
-            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-          ))}
-          <div><dt>Generated on</dt><dd>{generatedAt}</dd></div>
-          <div><dt>Generated by</dt><dd>{by}</dd></div>
-        </dl>
+        {built.filters.length > 0 && (
+          <dl className="report-meta">
+            {built.filters.map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
+        )}
 
-        {built.sections.map((section, index) => (
-          section.kind === 'figures'
-            ? <Figures key={index} section={section} />
-            : <ReportTable key={index} section={section} />
-        ))}
+        {built.sections.map((section, index) => <ReportTable key={index} section={section} />)}
 
         {built.note && <p className="report-note">{built.note}</p>}
-
-        <footer className="report-signatures">
-          <div><span />Prepared by</div>
-          <div><span />Manager</div>
-          <div><span />Org Admin</div>
-        </footer>
-
-        <p className="report-footline">{APP_TITLE} · computer-generated report · {generatedAt}</p>
       </article>
     </div>
   );

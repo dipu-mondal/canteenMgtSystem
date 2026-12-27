@@ -51,31 +51,38 @@ class PeriodReportsTest extends TestCase
         }
     }
 
-    public function test_transactions_list_money_in_and_out_inside_the_period(): void
+    public function test_transactions_are_the_subscription_fund_money_in_from_the_manager_and_out_to_the_company(): void
     {
         $ctx = $this->scenario();
         $session = $ctx['session'];
+        $ctx['session']->update(['manager_id' => $ctx['manager']->id]);
 
+        // the canteen's own money never enters the Org Admin's history
         MemberDeposit::query()->create(['session_id' => $session->id, 'user_id' => $ctx['member']->id, 'amount' => 1000, 'method' => 'CASH', 'deposited_at' => '2026-06-02 10:00:00']);
-        MemberDeposit::query()->create(['session_id' => $session->id, 'user_id' => $ctx['other']->id, 'amount' => 400, 'method' => 'ONLINE_MFS', 'transaction_ref' => 'BK-9', 'deposited_at' => '2026-06-20 10:00:00']);
         BazarExpense::query()->create(['session_id' => $session->id, 'recorded_by' => $ctx['manager']->id, 'expense_date' => '2026-06-05', 'items_summary' => 'Rice 10 kg', 'total_amount' => 650]);
         FixedCost::query()->create(['session_id' => $session->id, 'title' => 'Gas', 'monthly_amount' => 300, 'effective_from' => '2026-06-01']);
-        // the subscription share is the payment below leaving; it is not counted on its own
+
+        // before the period: 200 in, 150 out, so the fund opens on 50
+        FixedCost::query()->create(['session_id' => $session->id, 'title' => 'Subscription', 'monthly_amount' => 200, 'is_subscription' => true, 'effective_from' => '2026-05-01']);
+        SubscriptionPayment::query()->create(['canteen_id' => $ctx['canteen']->id, 'amount' => 150, 'method' => 'CASH', 'paid_at' => '2026-05-20 09:00:00', 'period_start' => '2026-05-21', 'period_end' => '2026-06-21']);
+        // inside it: the manager hands over 100, the admin pays the company 120
         FixedCost::query()->create(['session_id' => $session->id, 'title' => 'Subscription', 'monthly_amount' => 100, 'is_subscription' => true, 'effective_from' => '2026-06-01']);
-        SubscriptionPayment::query()->create(['canteen_id' => $ctx['canteen']->id, 'amount' => 100, 'method' => 'CASH', 'paid_at' => '2026-06-08 09:00:00', 'period_start' => '2026-06-01', 'period_end' => '2026-07-01']);
+        SubscriptionPayment::query()->create(['canteen_id' => $ctx['canteen']->id, 'amount' => 120, 'method' => 'ONLINE', 'transaction_ref' => 'BK-77', 'paid_at' => '2026-06-08 09:00:00', 'period_start' => '2026-06-21', 'period_end' => '2026-07-21']);
+        // after it: left out
+        SubscriptionPayment::query()->create(['canteen_id' => $ctx['canteen']->id, 'amount' => 999, 'method' => 'CASH', 'paid_at' => '2026-06-25 09:00:00', 'period_start' => '2026-07-21', 'period_end' => '2026-08-21']);
 
         $this->actingAsUser($ctx['admin']);
         $body = $this->getJson('/api/reports/transactions?from=2026-06-01&to=2026-06-10')->assertOk()->json();
 
-        $this->assertSame(['FIXED_COST', 'DEPOSIT', 'BAZAR', 'SUBSCRIPTION'], array_column($body['rows'], 'type'));
-        $this->assertSame(1000.0, (float) $body['totals']['in']);
-        $this->assertSame(1050.0, (float) $body['totals']['out']);
-        $this->assertSame(-50.0, (float) $body['totals']['net']);
-        $this->assertSame(-50.0, (float) end($body['rows'])['balance']);
+        $this->assertSame(['RECEIVED', 'PAID'], array_column($body['rows'], 'type'));
+        $this->assertSame([$ctx['manager']->name, 'Software company'], array_column($body['rows'], 'party'));
+        $this->assertSame([150.0, 30.0], array_map('floatval', array_column($body['rows'], 'balance')));
+        $this->assertEquals(['count' => 2, 'opening' => 50, 'in' => 100, 'out' => 120, 'closing' => 30], $body['totals']);
 
-        $deposits = $this->getJson('/api/reports/transactions?from=2026-06-01&to=2026-06-30&type=DEPOSIT')->assertOk()->json();
-        $this->assertSame(1400.0, (float) $deposits['totals']['in']);
-        $this->assertCount(2, $deposits['rows']);
+        // a type filter hides rows but keeps the fund's real balance on each
+        $paid = $this->getJson('/api/reports/transactions?from=2026-06-01&to=2026-06-10&type=PAID')->assertOk()->json();
+        $this->assertSame(['PAID'], array_column($paid['rows'], 'type'));
+        $this->assertSame(30.0, (float) $paid['rows'][0]['balance']);
     }
 
     public function test_subscription_payments_stay_inside_the_period(): void
@@ -143,7 +150,14 @@ class PeriodReportsTest extends TestCase
         // the manager and the member were added on 10 June; the member was released on 9 June
         $this->assertSame(2, $body['totals']['added']);
         $this->assertSame(1, $body['totals']['released']);
-        $this->assertSame('RELEASED', $body['rows'][0]['event']);
+        // one row per person, each with both days: the member added on 10 June and released on 9
+        // June, the manager added on 10 June and still on the roster; the other member was added
+        // in May and never released, so stays out
+        $byUser = array_column($body['rows'], null, 'user_id');
+        $this->assertCount(2, $body['rows']);
+        $this->assertSame(['2026-06-10', '2026-06-09'], [$byUser[$ctx['member']->id]['added_on'], $byUser[$ctx['member']->id]['released_on']]);
+        $this->assertSame(['2026-06-10', null], [$byUser[$ctx['manager']->id]['added_on'], $byUser[$ctx['manager']->id]['released_on']]);
+        $this->assertArrayNotHasKey($ctx['other']->id, $byUser);
         $this->assertNotContains($ctx['admin']->id, array_column($body['rows'], 'user_id'));
 
         $released = $this->getJson('/api/reports/roster-changes?from=2026-06-01&to=2026-06-30&event=RELEASED')->assertOk()->json();

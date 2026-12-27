@@ -10,8 +10,6 @@ import {
   faReceipt,
   faUserPlus,
   faUserTie,
-  faUsers,
-  faUsersGear,
   faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -20,7 +18,8 @@ import {
  * options sheet with the fields listed here, and Generate report opens the print preview at
  * /reports/print/<key> with the picked options in the query string.
  *
- *   roles   who sees the tile (the manager shares the page but not the admin-only lists)
+ *   roles   who sees the tile: the Org Admin gets the period reports, the manager the monthly
+ *           financial and operations reports of the canteen they run
  *   fields  the options the sheet asks for, in order
  *   period  a report read between a From and a To day, both required; the sheet opens on this
  *           month ('month') or this year so far ('year')
@@ -28,7 +27,7 @@ import {
 export const REPORT_GROUPS = [
   { key: 'period', label: 'Period reports', note: 'The Org Admin’s reports for any span of days.' },
   { key: 'finance', label: 'Financial reports', note: 'Money in and money out for one monthly session.' },
-  { key: 'operations', label: 'Operations reports', note: 'Meals served and the people who run the canteen.' },
+  { key: 'operations', label: 'Operations reports', note: 'Meals served, per member and per day.' },
 ];
 
 export const REPORTS = [
@@ -36,7 +35,7 @@ export const REPORTS = [
     key: 'transactions',
     group: 'period',
     title: 'Transaction History',
-    blurb: 'Every deposit, bazar, fixed cost and subscription payment, with a running balance.',
+    blurb: 'Subscription money in from the manager and out to the software company.',
     icon: faArrowRightArrowLeft,
     roles: ['ORG_ADMIN'],
     fields: ['from', 'to', 'txn_type'],
@@ -88,7 +87,7 @@ export const REPORTS = [
     title: 'Monthly Summary',
     blurb: 'Deposits, meal cost, fixed share, bazar and cash in hand for a month.',
     icon: faChartPie,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month'],
   },
   {
@@ -97,7 +96,7 @@ export const REPORTS = [
     title: 'Member Statements',
     blurb: 'Each member’s opening, deposits, payable and net balance.',
     icon: faFileInvoiceDollar,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month', 'member', 'balance'],
   },
   {
@@ -106,7 +105,7 @@ export const REPORTS = [
     title: 'Deposits',
     blurb: 'Every cash and online deposit with its reference.',
     icon: faMoneyBillWave,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month', 'member', 'method'],
   },
   {
@@ -115,7 +114,7 @@ export const REPORTS = [
     title: 'Bazar Expenses',
     blurb: 'What was bought, on which day, for how much.',
     icon: faBasketShopping,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month', 'from', 'to'],
   },
   {
@@ -124,7 +123,7 @@ export const REPORTS = [
     title: 'Fixed Costs',
     blurb: 'Monthly fixed costs and the daily share per member.',
     icon: faReceipt,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month'],
   },
   {
@@ -133,26 +132,8 @@ export const REPORTS = [
     title: 'Meals',
     blurb: 'Breakfast, lunch and dinner per member per day, with cost.',
     icon: faUtensils,
-    roles: ['ORG_ADMIN', 'MANAGER'],
+    roles: ['MANAGER'],
     fields: ['month', 'from', 'to', 'member', 'booking_status'],
-  },
-  {
-    key: 'roster',
-    group: 'operations',
-    title: 'Member Roster',
-    blurb: 'Everyone on the canteen roster with role, phone and status.',
-    icon: faUsers,
-    roles: ['ORG_ADMIN'],
-    fields: ['role', 'status'],
-  },
-  {
-    key: 'staff',
-    group: 'operations',
-    title: 'Staff List',
-    blurb: 'Chefs, bazarkari, cleaners and other staff.',
-    icon: faUsersGear,
-    roles: ['ORG_ADMIN'],
-    fields: ['status'],
   },
   {
     key: 'my-statement',
@@ -191,8 +172,6 @@ export function defaultOptions(report, months, now = new Date()) {
     else if (field === 'method') options.method = 'ALL';
     else if (field === 'balance') options.balance = 'ALL';
     else if (field === 'booking_status') options.booking_status = 'ACTIVE';
-    else if (field === 'role') options.role = 'ALL';
-    else if (field === 'status') options.status = 'ALL';
   }
   return options;
 }
@@ -216,16 +195,11 @@ export const BOOKING_STATUS_LABELS = {
   CANCELLED: 'Cancelled only',
   ALL: 'Every booking',
 };
-export const ROLE_LABELS = { ALL: 'Managers and members', MANAGER: 'Manager', MEMBER: 'Members' };
-export const STATUS_LABELS = { ALL: 'Active and inactive', ACTIVE: 'Active only', INACTIVE: 'Inactive only' };
 export const TXN_TYPE_LABELS = {
-  ALL: 'Every transaction',
-  DEPOSIT: 'Deposits (in)',
-  BAZAR: 'Bazar expenses (out)',
-  FIXED_COST: 'Fixed costs (out)',
-  SUBSCRIPTION: 'Subscription payments (out)',
+  ALL: 'Money in and out',
+  RECEIVED: 'Received from the manager (in)',
+  PAID: 'Paid to the software company (out)',
 };
-export const TXN_TYPE_SHORT = { DEPOSIT: 'Deposit', BAZAR: 'Bazar', FIXED_COST: 'Fixed cost', SUBSCRIPTION: 'Subscription' };
 export const EVENT_LABELS = { ALL: 'Additions and releases', ADDED: 'Additions only', RELEASED: 'Releases only' };
 
 /** The hint sheet each option's leading icon opens. */
@@ -248,7 +222,7 @@ export const REPORT_HINTS = {
   },
   txn_type: {
     title: 'HINT FOR TRANSACTION TYPE',
-    points: ['Deposits are money in from members', 'Bazar, fixed costs and subscription payments are money out', 'Pick Every transaction for all of them'],
+    points: ['Received is the subscription share the manager hands over', 'Paid is each payment to the software company', 'Pick Money in and out for both'],
   },
   event: {
     title: 'HINT FOR EVENT',
@@ -269,13 +243,5 @@ export const REPORT_HINTS = {
   booking_status: {
     title: 'HINT FOR BOOKINGS',
     points: ['Counted is what the ledger charges for', 'Cancelled bookings are left out unless picked', 'Every booking includes all of them'],
-  },
-  role: {
-    title: 'HINT FOR ROLE',
-    points: ['Manager lists the current manager', 'Members lists everyone else on the roster', 'The org admin never appears here'],
-  },
-  status: {
-    title: 'HINT FOR STATUS',
-    points: ['Active people are working or eating now', 'Inactive people have left', 'Pick both to see the full history'],
   },
 };

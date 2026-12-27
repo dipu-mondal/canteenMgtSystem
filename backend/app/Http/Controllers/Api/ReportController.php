@@ -6,10 +6,8 @@ use App\Enums\BookingStatus;
 use App\Enums\DepositMethod;
 use App\Enums\PaymentMethod;
 use App\Enums\Role;
-use App\Models\BazarExpense;
 use App\Models\CanteenSession;
 use App\Models\FixedCost;
-use App\Models\MemberDeposit;
 use App\Models\RoleTerm;
 use App\Models\StaffMember;
 use App\Models\SubscriptionPayment;
@@ -283,100 +281,83 @@ class ReportController extends ApiController
     }
 
     /**
-     * Transaction history: every money movement of the canteen between two days, oldest first —
-     * member deposits in, bazar expenses, fixed costs and subscription payments out. The fixed
-     * costs set aside as the subscription share stay out: the payment to the software company is
-     * that money leaving, and counting both would count it twice.
+     * Transaction history: the Org Admin's subscription fund between two days, oldest first. Money
+     * comes in from the manager — the fixed cost the manager marks as the subscription share — and
+     * goes out to the software company as a subscription payment. The balance opens on what the
+     * fund held the day before From, so each row's balance is the fund's real balance that day.
      */
     public function transactions(Request $request): JsonResponse
     {
-        $data = $this->period($request, ['type' => ['nullable', 'in:ALL,DEPOSIT,BAZAR,FIXED_COST,SUBSCRIPTION']]);
+        $data = $this->period($request, ['type' => ['nullable', 'in:ALL,RECEIVED,PAID']]);
         $canteenId = $this->canteenId($request->user());
         $type = $data['type'] ?? 'ALL';
-        $want = fn (string $kind) => $type === 'ALL' || $type === $kind;
-        $inCanteen = fn ($query) => $query->where('canteen_id', $canteenId);
-        $rows = collect();
 
-        if ($want('DEPOSIT')) {
-            $rows = $rows->concat(MemberDeposit::query()->with('user')->whereHas('session', $inCanteen)
-                ->whereDate('deposited_at', '>=', $data['from'])->whereDate('deposited_at', '<=', $data['to'])->get()
-                ->map(fn (MemberDeposit $d) => [
-                    'key' => 'D'.$d->id,
-                    'date' => $d->deposited_at?->toDateString(),
-                    'type' => 'DEPOSIT',
-                    'description' => 'Deposit by '.($d->user?->name ?? 'a member'),
-                    'method' => $d->method === DepositMethod::CASH ? 'Cash' : 'Online',
-                    'reference' => $d->transaction_ref,
-                    'in' => round((float) $d->amount, 2),
-                    'out' => 0.0,
-                ]));
-        }
+        $received = FixedCost::query()->with('session.manager')
+            ->where('is_subscription', true)
+            ->whereHas('session', fn ($query) => $query->where('canteen_id', $canteenId))
+            ->get()
+            ->map(fn (FixedCost $c) => [
+                'key' => 'A'.str_pad((string) $c->id, 10, '0', STR_PAD_LEFT),
+                // a share with no start day of its own belongs to the first day of its month
+                'date' => ($c->effective_from ?? $c->session?->monthStart())?->toDateString(),
+                'type' => 'RECEIVED',
+                'description' => 'Share for '.$c->session?->month_year,
+                'party' => $c->session?->manager?->name ?? 'The manager',
+                'method' => '—',
+                'reference' => null,
+                'in' => round((float) $c->monthly_amount, 2),
+                'out' => 0.0,
+            ])
+            ->filter(fn (array $row) => $row['date'] !== null);
 
-        if ($want('BAZAR')) {
-            $rows = $rows->concat(BazarExpense::query()->with('recorder')->whereHas('session', $inCanteen)
-                ->whereDate('expense_date', '>=', $data['from'])->whereDate('expense_date', '<=', $data['to'])->get()
-                ->map(fn (BazarExpense $e) => [
-                    'key' => 'B'.$e->id,
-                    'date' => $e->expense_date?->toDateString(),
-                    'type' => 'BAZAR',
-                    'description' => 'Bazar: '.$e->items_summary,
-                    'method' => 'Cash',
-                    'reference' => $e->recorder?->name,
-                    'in' => 0.0,
-                    'out' => round((float) $e->total_amount, 2),
-                ]));
-        }
+        $paid = SubscriptionPayment::query()->where('canteen_id', $canteenId)->get()
+            ->map(fn (SubscriptionPayment $p) => [
+                // a payment on the same day as a share comes after it
+                'key' => 'B'.str_pad((string) $p->id, 10, '0', STR_PAD_LEFT),
+                'date' => $p->paid_at?->toDateString(),
+                'type' => 'PAID',
+                'description' => $p->period_start && $p->period_end
+                    ? 'Covers '.$p->period_start->toDateString().' → '.$p->period_end->toDateString() : 'Subscription payment',
+                'party' => 'Software company',
+                'method' => $p->method === PaymentMethod::CASH ? 'Cash' : 'Online',
+                'reference' => $p->transaction_ref,
+                'in' => 0.0,
+                'out' => round((float) $p->amount, 2),
+            ])
+            ->filter(fn (array $row) => $row['date'] !== null);
 
-        if ($want('FIXED_COST')) {
-            $rows = $rows->concat(FixedCost::query()->with('session')->whereHas('session', $inCanteen)
-                ->where('is_subscription', false)->get()
-                ->map(fn (FixedCost $c) => [
-                    'key' => 'F'.$c->id,
-                    // a cost with no start day of its own belongs to the first day of its month
-                    'date' => ($c->effective_from ?? $c->session?->monthStart())?->toDateString(),
-                    'type' => 'FIXED_COST',
-                    'description' => 'Fixed cost: '.$c->title,
-                    'method' => '—',
-                    'reference' => $c->session?->month_year,
-                    'in' => 0.0,
-                    'out' => round((float) $c->monthly_amount, 2),
-                ])
-                ->filter(fn (array $row) => $row['date'] !== null && $row['date'] >= $data['from'] && $row['date'] <= $data['to']));
-        }
+        $all = $received->concat($paid)->sortBy([['date', 'asc'], ['key', 'asc']])->values();
+        $opening = round($all->filter(fn (array $row) => $row['date'] < $data['from'])->sum(fn (array $row) => $row['in'] - $row['out']), 2);
 
-        if ($want('SUBSCRIPTION')) {
-            $rows = $rows->concat(SubscriptionPayment::query()->where('canteen_id', $canteenId)
-                ->whereDate('paid_at', '>=', $data['from'])->whereDate('paid_at', '<=', $data['to'])->get()
-                ->map(fn (SubscriptionPayment $p) => [
-                    'key' => 'S'.$p->id,
-                    'date' => $p->paid_at?->toDateString(),
-                    'type' => 'SUBSCRIPTION',
-                    'description' => 'Subscription payment to the software company',
-                    'method' => $p->method === PaymentMethod::CASH ? 'Cash' : 'Online',
-                    'reference' => $p->transaction_ref,
-                    'in' => 0.0,
-                    'out' => round((float) $p->amount, 2),
-                ]));
-        }
-
-        $running = 0.0;
-        $rows = $rows->sortBy([['date', 'asc'], ['key', 'asc']])->values()
+        // the balance runs over every movement in the period, so a type filter hides rows, not money
+        $running = $opening;
+        $rows = $all->filter(fn (array $row) => $row['date'] >= $data['from'] && $row['date'] <= $data['to'])->values()
             ->map(function (array $row) use (&$running) {
                 $running = round($running + $row['in'] - $row['out'], 2);
                 unset($row['key']);
 
                 return $row + ['balance' => $running];
             });
-
+        $closing = $running;
         $in = round($rows->sum('in'), 2);
         $out = round($rows->sum('out'), 2);
+
+        if ($type !== 'ALL') {
+            $rows = $rows->filter(fn (array $row) => $row['type'] === $type)->values();
+        }
 
         return response()->json([
             'report' => 'TRANSACTIONS',
             'from' => $data['from'],
             'to' => $data['to'],
             'rows' => $rows->all(),
-            'totals' => ['count' => $rows->count(), 'in' => $in, 'out' => $out, 'net' => round($in - $out, 2)],
+            'totals' => [
+                'count' => $rows->count(),
+                'opening' => $opening,
+                'in' => $in,
+                'out' => $out,
+                'closing' => $closing,
+            ],
         ]);
     }
 
@@ -478,45 +459,45 @@ class ReportController extends ApiController
     }
 
     /**
-     * User addition and release: every manager or member account added between two days, and every
-     * one released (switched off) between them, in date order.
+     * User addition and release: one row per manager or member account added or released (switched
+     * off) between two days, each carrying both days — the day it was added, and the day it was
+     * released, or none while it is still on the roster.
      */
     public function rosterChanges(Request $request): JsonResponse
     {
         $data = $this->period($request, ['event' => ['nullable', 'in:ALL,ADDED,RELEASED']]);
         $canteenId = $this->canteenId($request->user());
         $event = $data['event'] ?? 'ALL';
+        $inPeriod = fn (?string $day) => $day !== null && $day >= $data['from'] && $day <= $data['to'];
 
-        $base = fn () => User::query()
+        $people = User::query()
             ->where('canteen_id', $canteenId)
-            ->whereIn('role', [Role::MANAGER->value, Role::MEMBER->value]);
+            ->whereIn('role', [Role::MANAGER->value, Role::MEMBER->value])
+            ->get()
+            ->map(fn (User $u) => [
+                'user_id' => $u->id,
+                'name' => $u->name,
+                'login_id' => $u->login_id,
+                'role' => $u->role->value,
+                'phone' => $u->phone,
+                'added_on' => $u->created_at?->toDateString(),
+                'released_on' => $u->deactivated_on?->toDateString(),
+            ]);
 
-        $row = fn (User $u, string $kind, string $date) => [
-            'date' => $date,
-            'event' => $kind,
-            'user_id' => $u->id,
-            'name' => $u->name,
-            'login_id' => $u->login_id,
-            'role' => $u->role->value,
-            'phone' => $u->phone,
-        ];
+        $added = $people->filter(fn (array $p) => $inPeriod($p['added_on']));
+        $released = $people->filter(fn (array $p) => $inPeriod($p['released_on']));
 
-        $added = $event === 'RELEASED' ? collect() : $base()
-            ->whereDate('created_at', '>=', $data['from'])->whereDate('created_at', '<=', $data['to'])->get()
-            ->map(fn (User $u) => $row($u, 'ADDED', $u->created_at->toDateString()));
-
-        $released = $event === 'ADDED' ? collect() : $base()
-            ->whereNotNull('deactivated_on')
-            ->whereDate('deactivated_on', '>=', $data['from'])->whereDate('deactivated_on', '<=', $data['to'])->get()
-            ->map(fn (User $u) => $row($u, 'RELEASED', $u->deactivated_on->toDateString()));
-
-        $rows = $added->concat($released)->sortBy([['date', 'asc'], ['event', 'asc'], ['name', 'asc']])->values();
+        $rows = match ($event) {
+            'ADDED' => $added,
+            'RELEASED' => $released,
+            default => $people->filter(fn (array $p) => $inPeriod($p['added_on']) || $inPeriod($p['released_on'])),
+        };
 
         return response()->json([
             'report' => 'ROSTER_CHANGES',
             'from' => $data['from'],
             'to' => $data['to'],
-            'rows' => $rows->all(),
+            'rows' => $rows->sortBy([['added_on', 'asc'], ['name', 'asc']])->values()->all(),
             'totals' => [
                 'added' => $added->count(),
                 'released' => $released->count(),

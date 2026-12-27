@@ -41,10 +41,10 @@ const ANSWERS = {
   '/reports/transactions': () => ({
     ...PERIOD,
     rows: [
-      { date: '2026-06-02', type: 'DEPOSIT', description: 'Deposit by Nadia Islam', method: 'Cash', reference: null, in: 1000, out: 0, balance: 1000 },
-      { date: '2026-06-05', type: 'BAZAR', description: 'Bazar: Rice 10 kg', method: 'Cash', reference: 'Sabbir Ahmed', in: 0, out: 650, balance: 350 },
+      { date: '2026-06-01', type: 'RECEIVED', party: 'Sabbir Ahmed', description: 'Share for 2026-06', method: '—', reference: null, in: 100, out: 0, balance: 150 },
+      { date: '2026-06-08', type: 'PAID', party: 'Software company', description: 'Covers 2026-06-21 → 2026-07-21', method: 'Online', reference: 'BK-77', in: 0, out: 120, balance: 30 },
     ],
-    totals: { count: 2, in: 1000, out: 650, net: 350 },
+    totals: { count: 2, opening: 50, in: 100, out: 120, closing: 30 },
   }),
   '/reports/payments': () => ({
     ...PERIOD,
@@ -62,8 +62,8 @@ const ANSWERS = {
   '/reports/roster-changes': () => ({
     ...PERIOD,
     rows: [
-      { date: '2026-06-03', event: 'ADDED', user_id: 9, name: 'Tanvir Islam', login_id: 'tanvir', role: 'MEMBER', phone: '0173' },
-      { date: '2026-06-20', event: 'RELEASED', user_id: 7, name: 'Nadia Islam', login_id: 'nadia', role: 'MEMBER', phone: '0174' },
+      { user_id: 9, name: 'Tanvir Islam', login_id: 'tanvir', role: 'MEMBER', phone: '0173', added_on: '2026-06-03', released_on: null },
+      { user_id: 7, name: 'Nadia Islam', login_id: 'nadia', role: 'MEMBER', phone: '0174', added_on: '2025-11-02', released_on: '2026-06-20' },
     ],
     totals: { added: 1, released: 1, net: 0 },
   }),
@@ -123,14 +123,24 @@ const cells = (paper) => [...paper.querySelectorAll('tbody tr')].map((row) => [.
 const heads = (paper) => [...paper.querySelectorAll('thead th')].map((cell) => cell.textContent);
 
 describe('the Reports page', () => {
-  it('opens the Org Admin’s list on the five period reports, then the monthly ones', async () => {
+  it('gives the Org Admin the five period reports and nothing else', async () => {
     open('ORG_ADMIN');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Staff Tenure report' })).toBeTruthy());
     expect(screen.getByRole('heading', { name: 'Period reports' })).toBeTruthy();
     expect(tileNames()).toEqual([
       'Transaction History report', 'Subscription Payments report', 'Manager History report', 'User Addition & Release report', 'Staff Tenure report',
+    ]);
+    // the monthly financial and operations reports are the manager's
+    expect(screen.queryByRole('heading', { name: 'Financial reports' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Operations reports' })).toBeNull();
+  });
+
+  it('keeps the monthly financial and operations reports for the manager', async () => {
+    open('MANAGER');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'My Statement report' })).toBeTruthy());
+    expect(tileNames()).toEqual([
       'Monthly Summary report', 'Member Statements report', 'Deposits report', 'Bazar Expenses report', 'Fixed Costs report',
-      'Meals report', 'Member Roster report', 'Staff List report',
+      'My Statement report', 'Meals report',
     ]);
   });
 
@@ -145,7 +155,7 @@ describe('the Reports page', () => {
   });
 
   it('opens the options sheet on a tile and generates the print preview with the picked options', async () => {
-    open('ORG_ADMIN');
+    open('MANAGER');
     fireEvent.click(await screen.findByRole('button', { name: 'Member Statements report' }));
     const sheet = await screen.findByRole('dialog', { name: 'Member Statements options' });
     await waitFor(() => expect(within(sheet).getByRole('option', { name: 'November 2026 (closed)' })).toBeTruthy());
@@ -176,11 +186,11 @@ describe('the Reports page', () => {
 
     fireEvent.change(from, { target: { value: '2026-06-01' } });
     fireEvent.change(to, { target: { value: '2026-06-30' } });
-    fireEvent.change(within(sheet).getByLabelText('Transaction type'), { target: { value: 'DEPOSIT' } });
+    fireEvent.change(within(sheet).getByLabelText('Transaction type'), { target: { value: 'PAID' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Generate report' }));
 
     await screen.findByRole('article', { name: 'Transaction History report' });
-    expect(calls).toContain('/reports/transactions?from=2026-06-01&to=2026-06-30&type=DEPOSIT');
+    expect(calls).toContain('/reports/transactions?from=2026-06-01&to=2026-06-30&type=PAID');
   });
 
   it('opens the yearly period reports on 1 January, and lists the staff to pick from', async () => {
@@ -198,8 +208,8 @@ describe('the Reports page', () => {
 
   it('refuses a day range that runs backwards', async () => {
     open('ORG_ADMIN');
-    fireEvent.click(await screen.findByRole('button', { name: 'Bazar Expenses report' }));
-    const sheet = await screen.findByRole('dialog', { name: 'Bazar Expenses options' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Transaction History report' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Transaction History options' });
     fireEvent.change(within(sheet).getByLabelText('From date'), { target: { value: '2026-12-20' } });
     fireEvent.change(within(sheet).getByLabelText('To date'), { target: { value: '2026-12-05' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Generate report' }));
@@ -210,16 +220,19 @@ describe('the Reports page', () => {
 describe('the period reports in print', () => {
   const query = '?from=2026-06-01&to=2026-06-30';
 
-  it('prints the transactions with money in, money out and a running balance', async () => {
+  it('prints the subscription fund as day, from or to whom, in, out and balance, from the opening balance', async () => {
     open('ORG_ADMIN', `/reports/print/transactions${query}`);
     const paper = await screen.findByRole('article', { name: 'Transaction History report' });
     expect(within(paper).getByText('01 Jun 2026 – 30 Jun 2026')).toBeTruthy();
-    expect(heads(paper)).toEqual(['Sl', 'Date', 'Type', 'Description', 'Method', 'Ref / by', 'In', 'Out', 'Balance']);
+    // no summary cards on any report
+    expect(paper.querySelector('.report-figure, .report-figures')).toBeNull();
+    expect(heads(paper)).toEqual(['Date', 'From / to', 'In', 'Out', 'Balance']);
     expect(cells(paper)).toEqual([
-      ['1', '2026-06-02', 'Deposit', 'Deposit by Nadia Islam', 'Cash', '—', '৳ 1,000.00', '', '৳ 1,000.00'],
-      ['2', '2026-06-05', 'Bazar', 'Bazar: Rice 10 kg', 'Cash', 'Sabbir Ahmed', '', '৳ 650.00', '৳ 350.00'],
+      ['2026-06-01', 'Opening balance', '', '', '৳ 50.00'],
+      ['2026-06-01', 'Sabbir Ahmed', '৳ 100.00', '', '৳ 150.00'],
+      ['2026-06-08', 'Software company', '', '৳ 120.00', '৳ 30.00'],
     ]);
-    expect(paper.querySelector('tfoot').textContent).toContain('৳ 350.00');
+    expect([...paper.querySelector('tfoot tr').cells].map((cell) => cell.textContent)).toEqual(['', 'Total', '৳ 100.00', '৳ 120.00', '৳ 30.00']);
   });
 
   it('prints the subscription payments of the period with a total', async () => {
@@ -250,22 +263,49 @@ describe('the period reports in print', () => {
     ]);
   });
 
-  it('prints the accounts added and released', async () => {
+  it('prints each account once with the day it was added and the day it was released', async () => {
     open('ORG_ADMIN', `/reports/print/roster-changes${query}`);
     const paper = await screen.findByRole('article', { name: 'User Addition & Release report' });
     expect(cells(paper)).toEqual([
-      ['1', '2026-06-03', 'Added', 'Tanvir Islam', 'tanvir', 'Member', '0173'],
-      ['2', '2026-06-20', 'Released', 'Nadia Islam', 'nadia', 'Member', '0174'],
+      ['1', 'Tanvir Islam', 'tanvir', 'Member', '0173', '2026-06-03', '—'],
+      ['2', 'Nadia Islam', 'nadia', 'Member', '0174', '2025-11-02', '2026-06-20'],
     ]);
   });
 
-  it('prints the staff tenure and names the picked staff member', async () => {
+  it('prints the staff tenure of the picked staff member without a box naming them', async () => {
     open('ORG_ADMIN', `/reports/print/staff-tenure${query}&staff=21`);
     const paper = await screen.findByRole('article', { name: 'Staff Tenure report' });
-    expect(within(paper).getByText('Staff member')).toBeTruthy();
+    expect(within(paper).queryByText('Staff member')).toBeNull();
+    expect(paper.querySelector('.report-meta')).toBeNull();
     expect(cells(paper)).toEqual([
       ['1', 'Abdul Karim', 'Main chef', '2025-03-01', 'Working', '1 y 3 m 9 d', '30', '৳ 12,000.00'],
     ]);
+  });
+
+  it('does not print a monthly report for the Org Admin', async () => {
+    open('ORG_ADMIN', '/reports/print/statements?month=2026-11');
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Not available' })).toBeTruthy());
+    expect(calls.some((path) => path.startsWith('/reports/canteen'))).toBe(false);
+  });
+
+  it('heads every page with the report, when and by whom, and foots it with only the page number', async () => {
+    open('ORG_ADMIN', `/reports/print/managers${query}`);
+    const paper = await screen.findByRole('article', { name: 'Manager History report' });
+    const head = [...paper.querySelectorAll('.report-running-head span')].map((cell) => cell.textContent);
+    expect(head[0]).toBe('Manager History Report');
+    expect(head[1]).toMatch(/^Generated on \d{2} \w{3} \d{4}, \d{2}:\d{2}$/);
+    expect(head[2]).toBe('Generated by ORG ADMIN');
+    expect(paper.querySelector('.report-running-foot').textContent).toBe('Page 1');
+    // on paper the same three lines and the page number print in the margins of every page
+    const page = document.head.querySelector('style[data-report-running-head]').textContent;
+    expect(page).toContain('@top-left { content: "Manager History Report"');
+    expect(page).toContain('@top-right { content: "Generated by ORG ADMIN"');
+    expect(page).toContain('@bottom-center { content: "Page " counter(page) " of " counter(pages)');
+    // nothing else in the margins or the body says when or by whom
+    expect(within(paper).queryByText('Generated on')).toBeNull();
+    expect(paper.querySelector('.report-footline')).toBeNull();
+    // and no signature lines at the foot of the sheet
+    expect(paper.querySelector('.report-signatures')).toBeNull();
   });
 
   it('is not open to the manager', async () => {

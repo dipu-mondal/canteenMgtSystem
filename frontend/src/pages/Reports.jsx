@@ -11,9 +11,7 @@ import {
   faUserGear,
   faUserPlus,
   faScaleBalanced,
-  faToggleOn,
   faUser,
-  faUserTag,
   faUtensils,
 } from '@fortawesome/free-solid-svg-icons';
 
@@ -28,8 +26,6 @@ import {
   METHOD_LABELS,
   REPORT_GROUPS,
   REPORT_HINTS,
-  ROLE_LABELS,
-  STATUS_LABELS,
   TXN_TYPE_LABELS,
   defaultOptions,
   optionsQuery,
@@ -113,9 +109,9 @@ function OptionsSheet({ report, context, onClose }) {
 
   return (
     <>
-      <Sheet label={`${report.title} options`} title={`${report.title} report`} wide onClose={onClose}>
+      <Sheet label={`${report.title} options`} title={`${report.title} report`} onClose={onClose}>
         <p className="report-sheet-note">{report.blurb}</p>
-        <form className="member-form report-form" onSubmit={generate}>
+        <form className="member-form member-form-single report-form" onSubmit={generate}>
           {has('month') && line('month', faCalendarDays,
             <select aria-label="Month" title="Month" value={options.month} onChange={set('month')} required disabled={needsMonth}>
               {needsMonth && <option value="">No monthly session yet</option>}
@@ -173,16 +169,6 @@ function OptionsSheet({ report, context, onClose }) {
               {Object.entries(BOOKING_STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>)}
 
-          {has('role') && line('role', faUserTag,
-            <select aria-label="Role" title="Role" value={options.role} onChange={set('role')}>
-              {Object.entries(ROLE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>)}
-
-          {has('status') && line('status', faToggleOn,
-            <select aria-label="Status" title="Status" value={options.status} onChange={set('status')}>
-              {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>)}
-
           {report.fields.length === 0 && (
             <p className="report-sheet-empty">
               <FontAwesomeIcon icon={faFilter} aria-hidden="true" /> No options to set: this report prints everything it covers.
@@ -225,22 +211,21 @@ export default function Reports() {
 
   const reports = reportsFor(role);
 
+  if (reports.length === 0) {
+    return (
+      <Card title="Reports" subtitle="No report is open to this account.">
+        {error && <p className="note danger">{error.message}</p>}
+      </Card>
+    );
+  }
+
   return (
     <>
-      <Card title="Reports" subtitle="Pick a report, set its options, then print it or save it as a PDF.">
-        {error && <p className="note danger">{error.message}</p>}
-        <div className="report-intro">
-          <span><strong>{reports.length}</strong> reports</span>
-          <span><strong>{context?.months?.length ?? '—'}</strong> monthly sessions</span>
-          <span><strong>{context?.people?.length ?? '—'}</strong> managers and members</span>
-        </div>
-      </Card>
-
-      {REPORT_GROUPS.map((group) => {
+      {REPORT_GROUPS.filter((group) => reports.some((report) => report.group === group.key)).map((group, index) => {
         const tiles = reports.filter((report) => report.group === group.key);
-        if (tiles.length === 0) return null;
         return (
           <Card key={group.key} title={group.label} subtitle={group.note}>
+            {index === 0 && error && <p className="note danger">{error.message}</p>}
             <div className="report-grid">
               {tiles.map((report) => <ReportTile key={report.key} report={report} onOpen={setOpen} />)}
             </div>
