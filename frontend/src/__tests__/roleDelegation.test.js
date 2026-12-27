@@ -2,11 +2,10 @@
 // Role delegation: the Org Admin picks the canteen's manager from the roster. Every role has a
 // term, so the roster shows a Role start and a Role end column. The Action column carries icons,
 // not buttons. The delegate icon opens a small date sheet with a From and a To date: From is today
-// or a later day, never a past one; To is a future day after From. From today hands the role over
-// at once and the server moves the old manager back to member (one manager at a time). A later
-// From schedules the handover: nothing changes until that day, the summary names the next
-// manager, and the scheduled row's icon cancels the handover. The
-// manager's row can give the role up. An inactive account cannot take the role.
+// and cannot be changed; To is a future day. Delegating hands the role over
+// at once and the server moves the old manager back to member (one manager at a time). No later
+// day can be picked, so no handover waits. The manager's row has nothing to
+// press: no removing the role, no cancelling a handover. An inactive account cannot take the role.
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -99,7 +98,7 @@ function mockFetch({ users = ROSTER(), patchStatus = 200 } = {}) {
           ? { ...user, role: 'MEMBER', role_started_on: TODAY, role_ends_on: COVERAGE }
           : user));
         roster = roster.map((user) => (user.id === id
-          ? { ...user, role: 'MANAGER', role_started_on: body.role_started_on, role_ends_on: body.role_ends_on }
+          ? { ...user, role: 'MANAGER', role_started_on: body.role_started_on ?? TODAY, role_ends_on: body.role_ends_on }
           : user));
       } else if (body.role === 'MEMBER') {
         roster = roster.map((user) => (user.id === id
@@ -190,7 +189,7 @@ describe('the role delegation roster', () => {
       }
     }
     expect(screen.getByRole('button', { name: 'Make Nadia Islam manager' }).className).toContain('row-icon');
-    expect(screen.getByRole('button', { name: 'Remove Karim Uddin as manager' }).className).toContain('row-icon');
+    expect(rowOf(container, 'Karim Uddin').querySelector('.row-icon'), "the manager's row has nothing to press").toBeNull();
   });
 
   it('opens the date sheet with From today and an empty To, and the cross changes nothing', async () => {
@@ -204,16 +203,12 @@ describe('the role delegation roster', () => {
     expect([from.type, to.type], 'two date fields').toEqual(['date', 'date']);
     expect(from.value, 'From starts on today').toBe(TODAY);
     expect(to.value, 'To waits for the admin').toBe('');
-    expect(from.min, 'From is never a past day').toBe(TODAY);
-    expect(from.max, 'a later day may be picked').toBe('');
+    expect(from.readOnly, 'From is today and cannot be changed').toBe(true);
     expect(to.min, 'To is always a future day: tomorrow at the earliest').toBe(TOMORROW);
-    setDate(sheet, 'From', '2027-01-10');
-    expect(to.min, 'and always after From').toBe('2027-01-11');
-    setDate(sheet, 'From', TODAY);
 
     // the fields print no label: their names live in aria-label and the hover title
     expect(sheet.querySelectorAll('.delegation-form label'), 'no printed field labels').toHaveLength(0);
-    expect([from.title, to.title], 'the names show on hover').toEqual(['From', 'To']);
+    expect([from.title, to.title], 'the names show on hover').toEqual(['From (today)', 'To']);
 
     // one answer only, Delegate, as wide as the fields; the cross on top is the way out
     const form = sheet.querySelector('.delegation-form');
@@ -239,7 +234,7 @@ describe('the role delegation roster', () => {
     await waitFor(() => expect(patches()).toHaveLength(1));
     expect(patches()[0].path).toContain('/api/admin/users/4');
     expect(JSON.parse(patches()[0].body), 'the role and its term travel').toEqual({
-      role: 'MANAGER', role_started_on: TODAY, role_ends_on: '2027-01-31',
+      role: 'MANAGER', role_ends_on: '2027-01-31',
     });
 
     await screen.findByText(RESULT_MESSAGES.roleDelegate.success);
@@ -251,49 +246,46 @@ describe('the role delegation roster', () => {
     expect(termsOnScreen(container).filter(([, role]) => role === 'Manager'), 'one manager at a time').toHaveLength(1);
   });
 
-  it('marks only the wrong date field: From for a missing or past day, To for a missing day or one not in the future or not after From', async () => {
+  it('hands the role on again the same day: the manager of this morning goes back to member', async () => {
+    const { container } = await open();
+    let sheet = await openDateSheet(container, 'Nadia Islam');
+    setDate(sheet, 'To', '2027-01-31');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delegate' }));
+    await waitFor(() => expect(termsOnScreen(container)[1].slice(0, 2)).toEqual(['Nadia Islam', 'Manager']));
+
+    // later that day the role moves on again: Karim takes it back, Nadia goes back to member
+    sheet = await openDateSheet(container, 'Karim Uddin');
+    expect(sheet.textContent).toContain('Nadia Islam goes back to member.');
+    setDate(sheet, 'To', '2027-02-28');
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Delegate' }));
+
+    await waitFor(() => expect(patches()).toHaveLength(2));
+    expect(JSON.parse(patches()[1].body), 'no start travels: the server starts the role today').toEqual({ role: 'MANAGER', role_ends_on: '2027-02-28' });
+    await waitFor(() => expect(termsOnScreen(container).map(([name, role]) => [name, role])).toEqual([
+      ['Karim Uddin', 'Manager'],
+      ['Nadia Islam', 'Member'],
+      ['Ruma Sultana', 'Member'],
+    ]));
+  });
+
+  it('marks the To field when it is missing or not a future day, and sends nothing', async () => {
     const { container } = await open();
     const sheet = await openDateSheet(container, 'Nadia Islam');
     const send = () => fireEvent.click(within(sheet).getByRole('button', { name: 'Delegate' }));
-    // an error prints nothing: the field it belongs to takes the red mark, the other stays plain
-    const marks = () => ['From', 'To'].map((label) => within(sheet).getByLabelText(label).getAttribute('aria-invalid'));
-    const expectMarks = (expected, why) => {
-      expect(marks(), why).toEqual(expected);
-      expect(within(sheet).queryByRole('alert'), 'no message line').toBeNull();
-      expect(sheet.querySelector('.delegation-error'), 'no error element').toBeNull();
-    };
+    const to = () => within(sheet).getByLabelText('To').getAttribute('aria-invalid');
 
-    expect(marks(), 'nothing is marked before a try').toEqual(['false', 'false']);
-
+    expect(to(), 'nothing is marked before a try').toBe('false');
     send();
-    expectMarks(['false', 'true'], 'a missing To marks To only');
+    expect(to(), 'a missing To is marked').toBe('true');
+    expect(within(sheet).queryByRole('alert'), 'no message line').toBeNull();
 
-    setDate(sheet, 'From', '2027-01-10');
-    expect(marks(), 'changing From leaves the To mark').toEqual(['false', 'true']);
-    setDate(sheet, 'To', '2027-01-10');
-    expect(marks(), 'changing To lifts its own mark').toEqual(['false', 'false']);
-    send();
-    expectMarks(['false', 'true'], 'a To that is not after From marks To');
-
-    setDate(sheet, 'To', '2027-01-31');
-    setDate(sheet, 'From', '2026-12-25');
-    send();
-    expectMarks(['true', 'false'], 'a past From marks From only');
-
-    setDate(sheet, 'From', TODAY);
     setDate(sheet, 'To', TODAY);
+    expect(to(), 'changing To lifts its mark').toBe('false');
     send();
-    expectMarks(['false', 'true'], 'a To that is not in the future marks To');
+    expect(to(), 'a To that is not in the future is marked').toBe('true');
 
-    setDate(sheet, 'From', '2026-12-25');
-    setDate(sheet, 'To', '');
-    send();
-    expectMarks(['true', 'true'], 'two wrong fields carry a mark each');
-
-    setDate(sheet, 'From', TODAY);
     setDate(sheet, 'To', TOMORROW);
-    expect(marks(), 'fixed dates clear both marks').toEqual(['false', 'false']);
-
+    expect(to()).toBe('false');
     expect(patches(), 'nothing was sent').toHaveLength(0);
   });
 
@@ -303,77 +295,6 @@ describe('the role delegation roster', () => {
     expect(body, 'the red edge').toMatch(/border-color:\s*var\(--auth-error\)/);
     expect(body, 'the pale red wash of the login form').toMatch(/--field-plate:\s*#fdf4f4/);
     expect(css, 'the error line is gone from the sheet').not.toMatch(/\.delegation-error\b/);
-  });
-
-  it('schedules a later handover: no role changes yet, and the summary names the next manager', async () => {
-    const { container } = await open();
-    const sheet = await openDateSheet(container, 'Nadia Islam');
-
-    setDate(sheet, 'From', '2027-01-01');
-    setDate(sheet, 'To', '2027-01-31');
-    expect(sheet.textContent, 'the sheet says when the handover happens').toContain(
-      'Nadia Islam becomes the manager on 2027-01-01. Karim Uddin stays manager until then.',
-    );
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Delegate' }));
-
-    await waitFor(() => expect(patches()).toHaveLength(1));
-    expect(JSON.parse(patches()[0].body)).toEqual({
-      role: 'MANAGER', role_started_on: '2027-01-01', role_ends_on: '2027-01-31',
-    });
-
-    await screen.findByText(RESULT_MESSAGES.roleSchedule.success);
-    await waitFor(() => expect(screen.getByRole('button', { name: "Cancel Nadia Islam's handover" })).toBeTruthy());
-    expect(termsOnScreen(container).map(([name, role]) => [name, role]), 'every role stays until that day').toEqual([
-      ['Karim Uddin', 'Manager'],
-      ['Nadia Islam', 'Member'],
-      ['Ruma Sultana', 'Member'],
-    ]);
-    expect(screen.queryByRole('button', { name: 'Make Nadia Islam manager' }), 'the scheduled row offers a cancel instead').toBeNull();
-    expect(screen.getByRole('button', { name: "Cancel Nadia Islam's handover" }).className).toContain('row-icon');
-  });
-
-  it('cancels the scheduled handover from its row', async () => {
-    const scheduled = ROSTER().map((user) => (user.id === 4
-      ? { ...user, scheduled_role_starts_on: '2027-01-01', scheduled_role_ends_on: '2027-01-31' }
-      : user));
-    await open({ users: scheduled });
-
-    fireEvent.click(screen.getByRole('button', { name: "Cancel Nadia Islam's handover" }));
-    const sheet = await screen.findByRole('dialog', { name: 'Cancel handover' });
-    expect(sheet.textContent).toContain('Karim Uddin stays manager');
-    // like the Delegate sheet: one full-width answer, no Keep button; the cross keeps the handover
-    const answers = [...sheet.querySelectorAll('button:not(.auth-overlay-close)')];
-    expect(answers.map((button) => button.textContent), 'no Keep button').toEqual(['Cancel handover']);
-    expect(answers[0].className).toContain('delegation-submit');
-
-    fireEvent.click(sheet.querySelector('.auth-overlay-close'));
-    expect(screen.queryByRole('dialog', { name: 'Cancel handover' }), 'the cross closes the sheet').toBeNull();
-    expect(calls.filter((call) => call.method === 'DELETE'), 'and keeps the handover').toHaveLength(0);
-
-    fireEvent.click(screen.getByRole('button', { name: "Cancel Nadia Islam's handover" }));
-    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Cancel handover' })).getByRole('button', { name: 'Cancel handover' }));
-
-    await waitFor(() => expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1));
-    expect(calls.find((call) => call.method === 'DELETE').path).toContain('/api/admin/users/4/scheduled-role');
-    await screen.findByText(RESULT_MESSAGES.roleCancel.success);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Make Nadia Islam manager' })).toBeTruthy());
-  });
-
-  it('lets the manager give the role up, leaving no manager', async () => {
-    const { container } = await open();
-    await waitFor(() => expect(rowOf(container, 'Karim Uddin')).toBeTruthy());
-
-    expect(screen.queryByRole('button', { name: 'Make Karim Uddin manager' })).toBeNull();
-    // the icon removes the role straight away: no Remove manager sheet asks first
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Karim Uddin as manager' }));
-    expect(screen.queryByRole('dialog', { name: 'Remove manager' }), 'no confirmation sheet').toBeNull();
-
-    await waitFor(() => expect(patches()).toHaveLength(1));
-    expect(patches()[0].path).toContain('/api/admin/users/2');
-    expect(JSON.parse(patches()[0].body)).toEqual({ role: 'MEMBER' });
-
-    await screen.findByText(RESULT_MESSAGES.roleRemove.success);
-    await waitFor(() => expect(container.querySelector('.delegation-current').textContent).toContain('No manager yet'));
   });
 
   it('heads the page with Role delegation summary and five summary cards in one row', async () => {
@@ -414,13 +335,13 @@ describe('the role delegation roster', () => {
     expect(Object.fromEntries(summaryCards(none.container))['Days left']).toBe('—');
   });
 
-  it("locks every action on a deactivated row, the manager's own included", async () => {
+  it('locks the icon on a deactivated member row, and the manager row has none', async () => {
     const inactiveManager = ROSTER().map((user) => (user.id === 2 ? { ...user, status: 'INACTIVE' } : user));
     const { container } = await open({ users: inactiveManager });
     await waitFor(() => expect(rowOf(container, 'Karim Uddin')).toBeTruthy());
 
-    expect(screen.queryByRole('button', { name: 'Remove Karim Uddin as manager' }), 'no live remove icon').toBeNull();
-    for (const name of ['Karim Uddin', 'Ruma Sultana']) {
+    expect(rowOf(container, 'Karim Uddin').querySelector('.row-icon'), 'the manager row has no icon').toBeNull();
+    for (const name of ['Ruma Sultana']) {
       const icons = [...rowOf(container, name).querySelectorAll('.row-icon')];
       expect(icons.length, `${name} still shows its icon`).toBe(1);
       expect(icons[0].getAttribute('aria-disabled'), `${name} icon is locked`).toBe('true');

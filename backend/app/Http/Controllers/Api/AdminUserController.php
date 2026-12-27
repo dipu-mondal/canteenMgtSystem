@@ -215,8 +215,8 @@ class AdminUserController extends ApiController
 
         $input = $request->except(self::LOCKED_ON_UPDATE);
 
-        // a manager term starts today or on a later day (a later start schedules the handover),
-        // never a past day; it ends on its To date, a future day after its start (or stays open)
+        // a manager term starts today, never another day — no handover waits for a later one;
+        // it ends on its To date, a future day (or stays open)
         if (($input['role'] ?? null) === Role::MANAGER->value && empty($input['role_started_on'])) {
             $input['role_started_on'] = Carbon::today()->toDateString();
         }
@@ -226,7 +226,7 @@ class AdminUserController extends ApiController
             'email' => ['sometimes', 'nullable', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
             'short_address' => ['sometimes', 'nullable', 'string', 'max:190'],
             'role' => ['sometimes', Rule::in([Role::MANAGER->value, Role::MEMBER->value])],
-            'role_started_on' => ['sometimes', 'prohibited_unless:role,MANAGER', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'role_started_on' => ['sometimes', 'prohibited_unless:role,MANAGER', 'date_format:Y-m-d', 'date_equals:today'],
             'role_ends_on' => ['bail', 'sometimes', 'nullable', 'prohibited_unless:role,MANAGER', 'date_format:Y-m-d', 'after:today',
                 function (string $attribute, mixed $value, \Closure $fail) use ($input) {
                     if (! empty($input['role_started_on']) && $value <= $input['role_started_on']) {
@@ -235,7 +235,7 @@ class AdminUserController extends ApiController
                 }],
             'status' => ['sometimes', Rule::in(['ACTIVE', 'INACTIVE'])],
         ], [
-            'role_started_on.after_or_equal' => 'The role cannot start in the past.',
+            'role_started_on.date_equals' => 'The role starts today.',
             'role_ends_on.after' => 'The role must end on a future day.',
         ])->validate();
 
@@ -255,38 +255,6 @@ class AdminUserController extends ApiController
             throw ValidationException::withMessages([
                 'role' => 'An inactive account cannot be the manager.',
             ]);
-        }
-
-        $scheduling = ($data['role'] ?? null) === Role::MANAGER->value
-            && Carbon::parse($data['role_started_on'])->greaterThan(Carbon::today());
-
-        // the current manager is not handed the role again from a later day
-        if ($scheduling && $user->isManager()) {
-            throw ValidationException::withMessages([
-                'role_started_on' => 'This account is already the manager.',
-            ]);
-        }
-
-        // a later start schedules the handover: nobody's role changes until that day. A canteen
-        // has one upcoming handover, so a new one replaces any other account's
-        if ($scheduling) {
-            $term = [
-                'scheduled_role_starts_on' => $data['role_started_on'],
-                'scheduled_role_ends_on' => $data['role_ends_on'] ?? null,
-            ];
-            $rest = array_diff_key($data, array_flip(['role', 'role_started_on', 'role_ends_on']));
-
-            DB::transaction(function () use ($user, $term, $rest) {
-                User::query()
-                    ->where('canteen_id', $user->canteen_id)
-                    ->where('id', '!=', $user->id)
-                    ->whereNotNull('scheduled_role_starts_on')
-                    ->update(['scheduled_role_starts_on' => null, 'scheduled_role_ends_on' => null]);
-
-                $user->fill($rest + $term)->save();
-            });
-
-            return response()->json(['scheduled' => true, 'user' => $this->userPayload($user->refresh())]);
         }
 
         // every role has a term: a new manager's runs from its start to its To date (open when
@@ -337,16 +305,6 @@ class AdminUserController extends ApiController
                 $this->fixedCosts->deactivateMember($session, $user);
             }
         }
-
-        return response()->json(['user' => $this->userPayload($user)]);
-    }
-
-    /** Role delegation: the Org Admin calls off the upcoming handover to this account. */
-    public function cancelScheduledRole(Request $request, User $user): JsonResponse
-    {
-        $this->assertSameCanteen($request->user(), $user->canteen_id);
-
-        $user->forceFill(['scheduled_role_starts_on' => null, 'scheduled_role_ends_on' => null])->save();
 
         return response()->json(['user' => $this->userPayload($user)]);
     }

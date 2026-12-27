@@ -123,18 +123,6 @@ export const RESULT_MESSAGES = {
     success: 'The manager is changed.',
     failure: 'The manager could not be changed. Please try again.',
   },
-  roleSchedule: {
-    success: 'The handover is scheduled.',
-    failure: 'The handover could not be scheduled. Please try again.',
-  },
-  roleCancel: {
-    success: 'The handover is cancelled.',
-    failure: 'The handover could not be cancelled. Please try again.',
-  },
-  roleRemove: {
-    success: 'The manager role is removed.',
-    failure: 'The manager role could not be removed. Please try again.',
-  },
   memberReset: {
     success: 'The password is reset.',
     failure: 'The password could not be reset. Please try again.',

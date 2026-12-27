@@ -75,7 +75,7 @@ class RosterCreatedAtTest extends TestCase
         }
 
         // the stamp is the stored one, in a form the page can read back
-        $this->assertSame('2026-02-10T09:00:00+00:00', $nadia['created_at']);
+        $this->assertSame('2026-02-10T09:00:00+06:00', $nadia['created_at']);
         $this->assertNotFalse(strtotime($nadia['created_at']), 'The stamp does not parse.');
     }
 
@@ -87,7 +87,7 @@ class RosterCreatedAtTest extends TestCase
         $rows = $this->assertRosterStamped($ctx['admin']);
 
         foreach ($rows as $row) {
-            $this->assertSame('2026-03-01T09:00:00+00:00', $row['created_at'], 'A seeded account carries another stamp.');
+            $this->assertSame('2026-03-01T09:00:00+06:00', $row['created_at'], 'A seeded account carries another stamp.');
         }
         $this->assertSame(4, count($rows), 'Only the canteen\'s own accounts belong on this roster.');
     }

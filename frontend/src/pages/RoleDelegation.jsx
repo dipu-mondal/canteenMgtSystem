@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { faCalendar, faCalendarXmark, faUserMinus, faUserTie } from '@fortawesome/free-solid-svg-icons';
+import { faCalendar, faUserTie } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionOverlays from '../components/ActionOverlays';
@@ -22,24 +22,11 @@ function today(offset = 0) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-/** The day after a YYYY-MM-DD date. */
-function dayAfter(value) {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
-}
-
 /**
- * The term rules the server keeps too, field by field: From is a day from today on (a later day
- * schedules the handover); To is a future day after From. Each wrong field is named, so the sheet
- * marks only the field the error belongs to.
+ * The term rule the server keeps too: the role starts today — From is fixed — and its To is a
+ * future day. A wrong To is marked on its own field.
  */
-function termProblems({ from, to }, now) {
-  const fromWrong = !from || from < now;
-  const toWrong = !to || to <= now || (Boolean(from) && to <= from);
-  return { from: fromWrong, to: toWrong };
-}
-
-const NO_PROBLEMS = { from: false, to: false };
+const toWrong = (to, now) => !to || to <= now;
 
 /** Days left in a role, its last day counted: a role that ends today has one day left. */
 function daysLeft(end, now) {
@@ -57,19 +44,17 @@ const activate = (run) => (event) => {
 
 /**
  * Role delegation: the Org Admin picks the canteen's manager from the roster. Every role has a
- * term, shown in the Role start and Role end columns. The delegate icon opens a small date sheet
- * (From, To); handing the role over sends the role and both dates, and the server moves the old
- * manager back to member, so the canteen has one manager at a time. The day after the To date the
- * manager goes back to member on their own. A later From schedules the handover instead: no role
- * changes until that day, and the scheduled row can cancel it. The manager's row gives the role up at once, with no sheet; an inactive
- * account cannot take it.
+ * term, shown in the Role start and Role end columns. The delegate icon opens a small date sheet:
+ * From is today and cannot be changed, To is picked. Handing the role over sends the role and its
+ * To date; the server moves the old manager back to member at once, so the canteen has one manager
+ * at a time. The day after the To date the manager goes back to member on their own. The manager's
+ * row has nothing to press: no one is removed from the role. An inactive account cannot take it.
  */
 export default function RoleDelegation() {
   const { data, error, reload } = useApi('/admin/users');
   const [delegating, setDelegating] = useState(null);
-  const [term, setTerm] = useState({ from: '', to: '' });
-  const [problems, setProblems] = useState(NO_PROBLEMS);
-  const [cancelling, setCancelling] = useState(null);
+  const [to, setTo] = useState('');
+  const [wrong, setWrong] = useState(false);
   const action = useAction();
 
   const roster = (data?.users ?? []).filter((user) => ROSTER_ROLES.includes(user.role));
@@ -79,50 +64,32 @@ export default function RoleDelegation() {
   const now = today();
 
   const openDelegate = (user) => {
-    setTerm({ from: today(), to: '' });
-    setProblems(NO_PROBLEMS);
+    setTo('');
+    setWrong(false);
     setDelegating(user);
   };
 
-  const onTerm = (key) => (event) => {
-    setTerm({ ...term, [key]: event.target.value });
-    // a change lifts the mark of its own field only
-    setProblems((previous) => (previous[key] ? { ...previous, [key]: false } : previous));
+  const onTo = (event) => {
+    setTo(event.target.value);
+    // a change lifts the mark
+    setWrong(false);
   };
 
   const delegate = async (event) => {
     event.preventDefault();
-    const found = termProblems(term, today());
-    if (found.from || found.to) {
-      setProblems(found);
+    if (toWrong(to, today())) {
+      setWrong(true);
       return;
     }
     const user = delegating;
     setDelegating(null);
-    // a later From only schedules the handover; today hands the role over at once
-    const op = term.from > today() ? 'roleSchedule' : 'roleDelegate';
-    const result = await action.run(op, () =>
+    // the role always starts today, and the server picks that day on its own clock: the page
+    // sends no start, so a handover made after midnight here never reads as tomorrow there
+    const result = await action.run('roleDelegate', () =>
       api(`/admin/users/${user.id}`, {
         method: 'PATCH',
-        body: { role: 'MANAGER', role_started_on: term.from, role_ends_on: term.to },
+        body: { role: 'MANAGER', role_ends_on: to },
       }),
-    );
-    if (result.ok) await reload();
-  };
-
-  // the remove icon acts at once: no sheet asks first
-  const remove = async (user) => {
-    const result = await action.run('roleRemove', () =>
-      api(`/admin/users/${user.id}`, { method: 'PATCH', body: { role: 'MEMBER' } }),
-    );
-    if (result.ok) await reload();
-  };
-
-  const cancelHandover = async () => {
-    const user = cancelling;
-    setCancelling(null);
-    const result = await action.run('roleCancel', () =>
-      api(`/admin/users/${user.id}/scheduled-role`, { method: 'DELETE' }),
     );
     if (result.ok) await reload();
   };
@@ -171,18 +138,17 @@ export default function RoleDelegation() {
                 </span>
               </td>
               <td className="row-actions">
-                {/* a deactivated row keeps its icon, locked: no click, no key, no focus */}
-                {user.status !== 'ACTIVE'
-                  ? (
-                    <span className="row-icon" role="button" aria-disabled="true" aria-label={`${user.name} is inactive`} title="Activate the account first">
-                      <FontAwesomeIcon icon={user.role === 'MANAGER' ? faUserMinus : faUserTie} aria-hidden="true" />
-                    </span>
-                  )
-                  : user.role === 'MANAGER'
-                    ? rowIcon(`Remove ${user.name} as manager`, faUserMinus, () => remove(user))
-                    : user.scheduled_role_starts_on
-                      ? rowIcon(`Cancel ${user.name}'s handover`, faCalendarXmark, () => setCancelling(user))
-                      : rowIcon(`Make ${user.name} manager`, faUserTie, () => openDelegate(user))}
+                {/* the one action: make a member the manager. The manager's own row has nothing to
+                    press; a deactivated row keeps its icon, locked: no click, no key, no focus */}
+                {user.role === 'MANAGER'
+                  ? null
+                  : user.status !== 'ACTIVE'
+                    ? (
+                      <span className="row-icon" role="button" aria-disabled="true" aria-label={`${user.name} is inactive`} title="Activate the account first">
+                        <FontAwesomeIcon icon={faUserTie} aria-hidden="true" />
+                      </span>
+                    )
+                    : rowIcon(`Make ${user.name} manager`, faUserTie, () => openDelegate(user))}
               </td>
             </tr>
           ))}
@@ -193,40 +159,29 @@ export default function RoleDelegation() {
         <OverlayShell label="Delegate manager" onClose={() => setDelegating(null)}>
           <p>Delegate manager</p>
           <SheetLine>
-            {term.from > now
-              ? `${delegating.name} becomes the manager on ${term.from}.${manager ? ` ${manager.name} stays manager until then.` : ''}`
-              : `${delegating.name} becomes the manager.${manager && manager.id !== delegating.id ? ` ${manager.name} goes back to member.` : ''}`}
+            {`${delegating.name} becomes the manager today.${manager ? ` ${manager.name} goes back to member.` : ''}`}
           </SheetLine>
           <form className="delegation-form" onSubmit={delegate} noValidate>
-            {[
-              ['from', 'From', { min: now }],
-              ['to', 'To', { min: term.from > now ? dayAfter(term.from) : today(1) }],
-            ].map(([key, label, limits]) => (
-              // no printed label: the field's name lives in aria-label and shows on hover
-              <div key={key} className="field">
-                <div className="field-wrap">
-                  <span className="field-icon" aria-hidden="true"><FontAwesomeIcon icon={faCalendar} /></span>
-                  <input id={`delegation-${key}`} type="date" aria-label={label} title={label} aria-invalid={problems[key]} value={term[key]} onChange={onTerm(key)} required {...limits} />
-                </div>
+            {/* no printed label: the field's name lives in aria-label and shows on hover. From is
+                today, shown but fixed; only To is picked */}
+            <div className="field">
+              <div className="field-wrap">
+                <span className="field-icon" aria-hidden="true"><FontAwesomeIcon icon={faCalendar} /></span>
+                <input id="delegation-from" type="date" aria-label="From" title="From (today)" value={now} readOnly />
               </div>
-            ))}
+            </div>
+            <div className="field">
+              <div className="field-wrap">
+                <span className="field-icon" aria-hidden="true"><FontAwesomeIcon icon={faCalendar} /></span>
+                <input id="delegation-to" type="date" aria-label="To" title="To" aria-invalid={wrong} value={to} onChange={onTo} required min={today(1)} />
+              </div>
+            </div>
             {/* one answer, as wide as the fields; the cross on top of the sheet is the way out */}
             <button type="submit" className="delegation-submit">Delegate</button>
           </form>
         </OverlayShell>
       )}
 
-
-      {cancelling && (
-        <OverlayShell label="Cancel handover" onClose={() => setCancelling(null)}>
-          <p>Cancel handover</p>
-          <SheetLine>
-            {`${cancelling.name} will not become the manager on ${shortDate(cancelling.scheduled_role_starts_on)}.${manager ? ` ${manager.name} stays manager.` : ''}`}
-          </SheetLine>
-          {/* one answer, full width; the cross on top keeps the handover */}
-          <button type="button" className="delegation-submit" onClick={cancelHandover}>Cancel handover</button>
-        </OverlayShell>
-      )}
 
       <ActionOverlays
         action={action}

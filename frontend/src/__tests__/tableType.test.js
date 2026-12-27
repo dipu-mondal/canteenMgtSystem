@@ -54,7 +54,7 @@ describe('the type of every table', () => {
 
   // a status badge or the manager's role in a cell is drawn like the text beside it: the cell's
   // weight, no capitals, no letter spacing; its colour alone tells it apart
-  it.each(['.table-wrap td .badge', '.notices-table td .badge', '.table-wrap td.role-manager'])(
+  it.each(['.table-wrap td .badge', '.notices-table td .badge'])(
     '%s takes the cell weight and case, not bold capitals',
     (selector) => {
       expect(declared(selector, 'font-weight'), `${selector} font-weight`).toEqual(['inherit']);
@@ -63,8 +63,12 @@ describe('the type of every table', () => {
     },
   );
 
-  it('keeps the manager role told apart by its colour', () => {
+  // the manager's role in a roster: the cell's case, no letter spacing, but bold and in colour
+  it('keeps the manager role told apart by its colour and bold weight', () => {
     expect(declared('.table-wrap td.role-manager', 'color')).toEqual(['var(--auth-accent-deep)']);
+    expect(declared('.table-wrap td.role-manager', 'font-weight')).toEqual(['700']);
+    expect(declared('.table-wrap td.role-manager', 'text-transform')).toEqual(['none']);
+    expect(declared('.table-wrap td.role-manager', 'letter-spacing')).toEqual(['normal']);
   });
 
   it('draws every table on every page inside one of the two table styles', () => {

@@ -70,7 +70,7 @@ class RoleTermTest extends TestCase
                 'role' => 'MANAGER', 'role_started_on' => '2026-12-25', 'role_ends_on' => '2026-12-31',
             ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['role_started_on' => 'The role cannot start in the past.']);
+            ->assertJsonValidationErrors(['role_started_on' => 'The role starts today.']);
 
         $this->assertSame(Role::MEMBER, $ctx['member']->fresh()->role);
         $this->assertSame(Role::MANAGER, $ctx['manager']->fresh()->role, 'A refused delegation demoted the manager.');

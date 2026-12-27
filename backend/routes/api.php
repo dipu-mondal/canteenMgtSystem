@@ -73,7 +73,6 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
                 Route::post('users', [AdminUserController::class, 'store']);
                 Route::patch('users/{user}', [AdminUserController::class, 'update']);
                 Route::post('users/{user}/reset-password', [AdminUserController::class, 'resetPassword']);
-                Route::delete('users/{user}/scheduled-role', [AdminUserController::class, 'cancelScheduledRole']);
 
                 Route::get('staff', [AdminStaffController::class, 'index']);
                 Route::post('staff', [AdminStaffController::class, 'store']);

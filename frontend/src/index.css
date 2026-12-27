@@ -1015,8 +1015,8 @@ input:hover:not(:focus):not(:disabled) { border-color:var(--auth-accent); }
 .row-icon:hover { color: var(--auth-ink); transform: translateY(-1px); }
 /* the manager's row: the one role word the roster prints in capitals and in bold */
 .role-manager { text-transform: uppercase; font-weight: 700; letter-spacing: 0.04em; }
-/* in a roster table the manager's role reads like the cells beside it, told apart by colour only */
-.table-wrap td.role-manager { color: var(--auth-accent-deep); font-weight: inherit; letter-spacing: normal; text-transform: none; }
+/* in a roster table the manager's role keeps the cell's case, told apart by colour and bold */
+.table-wrap td.role-manager { color: var(--auth-accent-deep); font-weight: 700; letter-spacing: normal; text-transform: none; }
 .row-icon:focus-visible { outline: 2px solid var(--auth-accent-edge); outline-offset: 2px; border-radius: 3px; }
 /* a locked line and a locked picker on a member sheet look the same: the browser would fade a
    disabled select to 0.7 on its own, so the opacity is held at 1 here */
