@@ -1,13 +1,19 @@
 <?php
 
+use App\Http\Controllers\Api\AdminBazarCategoryController;
+use App\Http\Controllers\Api\AdminBazarItemController;
+use App\Http\Controllers\Api\AdminBazarUnitController;
 use App\Http\Controllers\Api\AdminBillingController;
+use App\Http\Controllers\Api\AdminMealSettingsController;
 use App\Http\Controllers\Api\AdminSetupController;
+use App\Http\Controllers\Api\AdminStaffController;
 use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AdvertisementController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\FixedCostController;
 use App\Http\Controllers\Api\ManagerOpsController;
+use App\Http\Controllers\Api\ManagerStaffController;
 use App\Http\Controllers\Api\MemberModuleController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\ReportController;
@@ -19,7 +25,7 @@ Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttl
 // BR-16 / BR-17: the create-canteen page signs a new tenant up without a session
 Route::post('auth/register-canteen', [AuthController::class, 'registerCanteen'])->middleware('throttle:10,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/complete-first-login', [AuthController::class, 'completeFirstLogin']);
@@ -54,6 +60,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::put('setup', [AdminSetupController::class, 'update']);
             Route::post('logo', [AdminSetupController::class, 'uploadLogo']);
             Route::get('notices', [NoticeController::class, 'adminIndex']);
+            Route::delete('notices/{notice}', [NoticeController::class, 'destroy']);
 
             Route::middleware('setup')->group(function () {
                 Route::get('sessions', [SessionController::class, 'index']);
@@ -65,6 +72,25 @@ Route::middleware('auth:sanctum')->group(function () {
                 Route::get('users', [AdminUserController::class, 'index']);
                 Route::post('users', [AdminUserController::class, 'store']);
                 Route::patch('users/{user}', [AdminUserController::class, 'update']);
+                Route::post('users/{user}/reset-password', [AdminUserController::class, 'resetPassword']);
+                Route::delete('users/{user}/scheduled-role', [AdminUserController::class, 'cancelScheduledRole']);
+
+                Route::get('staff', [AdminStaffController::class, 'index']);
+                Route::post('staff', [AdminStaffController::class, 'store']);
+                Route::patch('staff/{id}', [AdminStaffController::class, 'update'])->whereNumber('id');
+
+                Route::get('bazar-items', [AdminBazarItemController::class, 'index']);
+                Route::post('bazar-items', [AdminBazarItemController::class, 'store']);
+                Route::delete('bazar-items/{id}', [AdminBazarItemController::class, 'destroy'])->whereNumber('id');
+                Route::get('bazar-units', [AdminBazarUnitController::class, 'index']);
+                Route::post('bazar-units', [AdminBazarUnitController::class, 'store']);
+                Route::delete('bazar-units/{id}', [AdminBazarUnitController::class, 'destroy'])->whereNumber('id');
+                Route::get('bazar-categories', [AdminBazarCategoryController::class, 'index']);
+                Route::post('bazar-categories', [AdminBazarCategoryController::class, 'store']);
+                Route::delete('bazar-categories/{id}', [AdminBazarCategoryController::class, 'destroy'])->whereNumber('id');
+
+                Route::get('meal-settings', [AdminMealSettingsController::class, 'show']);
+                Route::put('meal-settings', [AdminMealSettingsController::class, 'update']);
 
                 Route::get('billing', [AdminBillingController::class, 'show']);
                 Route::post('billing/pay', [AdminBillingController::class, 'pay']);
@@ -73,6 +99,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
                 Route::get('advertisements', [AdvertisementController::class, 'index']);
                 Route::post('advertisements', [AdvertisementController::class, 'store']);
+                Route::post('advertisements/upload', [AdvertisementController::class, 'upload']);
+                Route::post('advertisements/{advertisement}/activate', [AdvertisementController::class, 'activate']);
                 Route::patch('advertisements/{advertisement}', [AdvertisementController::class, 'update']);
                 Route::delete('advertisements/{advertisement}', [AdvertisementController::class, 'destroy']);
             });
@@ -93,6 +121,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('deposits', [ManagerOpsController::class, 'depositStore']);
 
             Route::get('cash-in-hand', [ManagerOpsController::class, 'cashInHand']);
+
+            // Staff salary: the admin adds the staff, the manager sets their pay.
+            Route::get('staff', [ManagerStaffController::class, 'index']);
+            Route::patch('staff/{id}', [ManagerStaffController::class, 'update'])->whereNumber('id');
 
             // BR-13: managers publish canteen-internal notices.
             Route::post('notices', [NoticeController::class, 'storeCanteen']);
@@ -119,6 +151,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // ---------- Reports: BR-14, blocked by BR-17 phase 3/4 ----------
         Route::prefix('reports')->middleware('subscription')->group(function () {
             Route::get('canteen', [ReportController::class, 'canteen'])->middleware('role:ORG_ADMIN,MANAGER');
+            Route::get('context', [ReportController::class, 'context'])->middleware('role:ORG_ADMIN,MANAGER');
+            Route::get('meals', [ReportController::class, 'meals'])->middleware('role:ORG_ADMIN,MANAGER');
+            Route::get('deposits', [ReportController::class, 'deposits'])->middleware('role:ORG_ADMIN,MANAGER');
             Route::get('me', [ReportController::class, 'me'])->middleware('role:MANAGER,MEMBER');
         });
     });

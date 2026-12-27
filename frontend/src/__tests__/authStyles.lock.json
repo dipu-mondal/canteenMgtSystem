@@ -174,11 +174,15 @@
     "declarations": [
       [
         "width",
-        "300px"
+        "var(--sheet-small)"
+      ],
+      [
+        "min-width",
+        "var(--sheet-small)"
       ],
       [
         "max-width",
-        "100%"
+        "var(--sheet-small)"
       ],
       [
         "padding",
@@ -376,7 +380,7 @@
     ]
   },
   {
-    "selector": ".auth-field--error, .auth-field--error:has(input:not(:placeholder-shown)), .auth-field--error:has(input:not(:placeholder-shown)):not(:focus-within), .signup-field--error, .signup-field--error:has(input:not(:placeholder-shown)):not(:focus-within)",
+    "selector": ".auth-field--error, .auth-field--error:focus-within, .auth-field--error:has(input:not(:placeholder-shown)), .auth-field--error:has(input:not(:placeholder-shown)):not(:focus-within), .signup-field--error, .signup-field--error:has(input:not(:placeholder-shown)):not(:focus-within)",
     "declarations": [
       [
         "--field-plate",
@@ -982,11 +986,15 @@
       ],
       [
         "width",
-        "300px"
+        "var(--sheet-small)"
+      ],
+      [
+        "min-width",
+        "var(--sheet-small)"
       ],
       [
         "max-width",
-        "300px"
+        "var(--sheet-small)"
       ],
       [
         "max-height",

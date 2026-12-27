@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\NoticeScope;
 use App\Models\Notice;
 use App\Services\NoticeService;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +28,36 @@ class NoticeController extends ApiController
         ]);
     }
 
+    /**
+     * BR-13: the notices the Org Admin's own setup page lists — the platform notices aimed at this
+     * canteen and the ones the canteen posted itself. The same shape as index(), so the setup page
+     * reads `notices` off it.
+     */
+    public function adminIndex(Request $request): JsonResponse
+    {
+        $rows = $this->notices->visibleFor($request->user())->map(fn (Notice $n) => $this->row($n))->values();
+
+        return response()->json(['notices' => $rows]);
+    }
+
+    /**
+     * BR-13: the setup page's remove button clears a notice this canteen posted. A platform notice
+     * belongs to the Super Admin and another canteen's notice does not exist for this caller (BR-16).
+     */
+    public function destroy(Request $request, Notice $notice): JsonResponse
+    {
+        $actor = $request->user();
+        $this->assertSameCanteen($actor, $notice->canteen_id);
+
+        if ($notice->scope !== NoticeScope::CANTEEN_INTERNAL) {
+            return response()->json(['message' => 'This notice cannot be removed here.'], 403);
+        }
+
+        $notice->delete();
+
+        return response()->json(['message' => 'Notice removed.']);
+    }
+
     public function storePlatform(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -45,6 +76,7 @@ class NoticeController extends ApiController
         $data = $request->validate([
             'title' => ['required', 'string', 'max:160'],
             'body' => ['required', 'string', 'max:5000'],
+            'recipient_user_id' => ['nullable', 'integer'],
         ]);
 
         $notice = $this->notices->postCanteenNotice($request->user(), $data);
@@ -62,6 +94,7 @@ class NoticeController extends ApiController
             'body' => $notice->body,
             'canteen_id' => $notice->canteen_id,
             'posted_by' => $notice->poster?->name,
+            'recipient' => $notice->recipient === null ? null : ['id' => $notice->recipient->id, 'name' => $notice->recipient->name],
             'created_at' => $notice->created_at?->toIso8601String(),
         ];
     }

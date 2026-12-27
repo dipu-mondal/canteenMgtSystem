@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\DepositMethod;
 use App\Enums\MealSlot;
+use App\Models\Canteen;
 use App\Models\MealBooking;
 use App\Models\MemberDeposit;
 use App\Models\CanteenSession;
@@ -41,6 +42,7 @@ class MemberModuleController extends ApiController
             ],
             'enabled_slots' => $this->enabledSlots($user),
             'cutoff_status' => $this->cutoffStatus($session),
+            'rules' => $this->bookingRules($session),
             'today' => Carbon::now()->toDateString(),
             'my_booking_today' => ($b = $this->bookings->findBooking($session, $user, Carbon::now())) === null
                 ? null
@@ -72,7 +74,7 @@ class MemberModuleController extends ApiController
         ]);
     }
 
-    /** BR-03: quantity 0-3 per enabled slot, locked after its cut-off. */
+    /** BR-03: quantity 0 up to the admin's max per enabled slot, locked after its cut-off. */
     public function store(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -80,9 +82,9 @@ class MemberModuleController extends ApiController
         $data = $request->validate([
             'meal_date' => ['required', 'date'],
             'month' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
-            'breakfast' => ['nullable', 'integer', 'min:0', 'max:3'],
-            'lunch' => ['nullable', 'integer', 'min:0', 'max:3'],
-            'dinner' => ['nullable', 'integer', 'min:0', 'max:3'],
+            'breakfast' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'lunch' => ['nullable', 'integer', 'min:0', 'max:255'],
+            'dinner' => ['nullable', 'integer', 'min:0', 'max:255'],
         ]);
 
         $session = $this->sessionFor($user, $data['month'] ?? null);
@@ -239,6 +241,23 @@ class MemberModuleController extends ApiController
             $canteen->lunch_enabled ? MealSlot::LUNCH->value : null,
             $canteen->dinner_enabled ? MealSlot::DINNER->value : null,
         ]));
+    }
+
+    /** Meal Management: the Org Admin's caps, so the booking form offers only what will be accepted. */
+    private function bookingRules(CanteenSession $session): array
+    {
+        $canteen = $session->canteen;
+        $maxMeals = [];
+
+        foreach ([MealSlot::BREAKFAST, MealSlot::LUNCH, MealSlot::DINNER] as $slot) {
+            $maxMeals[$slot->value] = $canteen?->maxMealsFor($slot) ?? Canteen::DEFAULT_MAX_MEALS;
+        }
+
+        return [
+            'max_meals' => $maxMeals,
+            'advance_booking_days' => $canteen?->advanceBookingDays() ?? Canteen::DEFAULT_ADVANCE_DAYS,
+            'last_bookable_date' => $this->bookings->lastBookableDate($session)->toDateString(),
+        ];
     }
 
     /** BR-05: expose each slot cut-off so the UI can lock the inputs. */

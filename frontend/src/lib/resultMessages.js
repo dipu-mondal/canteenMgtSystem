@@ -31,6 +31,14 @@ export const RESULT_MESSAGES = {
     success: 'The canteen logo is saved.',
     failure: 'The canteen logo could not be uploaded. Please try again.',
   },
+  saveBookingWindow: {
+    success: 'The booking window is saved. Members book under it from now on.',
+    failure: 'The booking window could not be saved. Please try again.',
+  },
+  saveMealSlots: {
+    success: 'The meal slots are saved. Members book under them from now on.',
+    failure: 'The meal slots could not be saved. Please try again.',
+  },
   bookMeals: {
     success: 'Your booking is saved. The ledger already shows the charge.',
     failure: 'The booking could not be saved. Please try again.',
@@ -55,6 +63,42 @@ export const RESULT_MESSAGES = {
     success: 'The bazar expense is removed.',
     failure: 'The expense could not be removed. Please try again.',
   },
+  bazarItemAdd: {
+    success: 'The item is on the bazar list.',
+    failure: 'The item could not be added. Please try again.',
+  },
+  bazarItemRemove: {
+    success: 'The item is off the bazar list.',
+    failure: 'The item could not be removed. Please try again.',
+  },
+  staffCreate: {
+    success: 'The staff member is added.',
+    failure: 'The staff member could not be added. Please try again.',
+  },
+  staffUpdate: {
+    success: 'The staff details are updated.',
+    failure: 'The staff details could not be updated. Please try again.',
+  },
+  staffSalary: {
+    success: 'The salary is saved.',
+    failure: 'The salary could not be saved. Please try again.',
+  },
+  bazarUnitAdd: {
+    success: 'The unit is on the unit list.',
+    failure: 'The unit could not be added. Please try again.',
+  },
+  bazarUnitRemove: {
+    success: 'The unit is off the unit list.',
+    failure: 'The unit could not be removed. Please try again.',
+  },
+  bazarCategoryAdd: {
+    success: 'The category is on the category list.',
+    failure: 'The category could not be added. Please try again.',
+  },
+  bazarCategoryRemove: {
+    success: 'The category is off the category list.',
+    failure: 'The category could not be removed. Please try again.',
+  },
   fixedCostAdd: {
     success: 'The fixed cost is added to this session.',
     failure: 'The fixed cost could not be added. Please try again.',
@@ -64,16 +108,44 @@ export const RESULT_MESSAGES = {
     failure: 'The fixed cost could not be removed. Please try again.',
   },
   memberCreate: {
-    success: 'The account is created. Hand over the temporary credentials shown.',
+    success: 'The account is created.',
     failure: 'The account could not be created. Please try again.',
   },
   memberStatus: {
     success: 'The account is updated.',
     failure: 'The account could not be updated. Please try again.',
   },
+  memberUpdate: {
+    success: 'The member details are updated.',
+    failure: 'The member details could not be updated. Please try again.',
+  },
+  roleDelegate: {
+    success: 'The manager is changed.',
+    failure: 'The manager could not be changed. Please try again.',
+  },
+  roleSchedule: {
+    success: 'The handover is scheduled.',
+    failure: 'The handover could not be scheduled. Please try again.',
+  },
+  roleCancel: {
+    success: 'The handover is cancelled.',
+    failure: 'The handover could not be cancelled. Please try again.',
+  },
+  roleRemove: {
+    success: 'The manager role is removed.',
+    failure: 'The manager role could not be removed. Please try again.',
+  },
+  memberReset: {
+    success: 'The password is reset.',
+    failure: 'The password could not be reset. Please try again.',
+  },
   noticePublish: {
     success: 'The notice is published.',
     failure: 'The notice could not be published. Please try again.',
+  },
+  noticeRemove: {
+    success: 'The notice is removed.',
+    failure: 'The notice could not be removed. Please try again.',
   },
   adPublish: {
     success: 'The pop-up is published.',
@@ -82,6 +154,18 @@ export const RESULT_MESSAGES = {
   adToggle: {
     success: 'The pop-up is updated.',
     failure: 'The pop-up could not be updated. Please try again.',
+  },
+  adUpload: {
+    success: 'The ad is uploaded and showing now.',
+    failure: 'The ad could not be uploaded. Please try again.',
+  },
+  adActivate: {
+    success: 'The ad is showing now.',
+    failure: 'The ad could not be switched on. Please try again.',
+  },
+  adDeactivate: {
+    success: 'The ad is switched off.',
+    failure: 'The ad could not be switched off. Please try again.',
   },
   adRemove: {
     success: 'The pop-up is deleted.',

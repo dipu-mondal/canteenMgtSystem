@@ -11,12 +11,13 @@ class FixedCost extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['session_id', 'title', 'monthly_amount', 'effective_from', 'daily_per_member_share'];
+    protected $fillable = ['session_id', 'title', 'monthly_amount', 'is_subscription', 'effective_from', 'daily_per_member_share'];
 
     protected function casts(): array
     {
         return [
             'monthly_amount' => 'float',
+            'is_subscription' => 'boolean',
             'effective_from' => 'date',
             'daily_per_member_share' => 'float',
         ];

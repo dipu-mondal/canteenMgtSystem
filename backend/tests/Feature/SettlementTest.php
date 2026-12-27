@@ -94,7 +94,9 @@ class SettlementTest extends TestCase
         $this->actingAsUser($ctx['manager']);
         $this->postJson('/api/manager/bazar?month=2026-06', [
             'expense_date' => '2026-06-20',
-            'items_summary' => 'Late entry',
+            'bazar_item_id' => $this->bazarItem($ctx['canteen'])->id,
+            'bazar_unit_id' => $this->bazarUnit($ctx['canteen'])->id,
+            'quantity' => 1,
             'total_amount' => 100,
         ])->assertStatus(409);
         $this->postJson('/api/manager/deposits?month=2026-06', [

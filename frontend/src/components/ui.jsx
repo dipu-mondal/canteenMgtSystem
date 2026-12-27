@@ -51,14 +51,14 @@ export function ErrorNote({ error }) {
   );
 }
 
-export function Table({ head, children, empty }) {
+export function Table({ head, children, empty, className }) {
   const rows = Array.isArray(children) ? children.filter(Boolean) : children;
   if (!rows || (Array.isArray(rows) && rows.length === 0)) {
     return <p className="muted">{empty ?? 'Nothing recorded yet.'}</p>;
   }
 
   return (
-    <div className="table-wrap">
+    <div className={className ? `table-wrap ${className}` : 'table-wrap'}>
       <table>
         <thead>
           <tr>

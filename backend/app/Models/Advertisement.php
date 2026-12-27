@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /** BR-21 / BR-22: platform-wide or canteen-scoped overlay advertisement. */
 class Advertisement extends Model
@@ -15,7 +16,7 @@ class Advertisement extends Model
     use HasFactory;
 
     protected $fillable = [
-        'scope', 'canteen_id', 'title', 'body', 'image_url', 'target_url',
+        'scope', 'canteen_id', 'title', 'body', 'image_url', 'image_path', 'target_url',
         'priority', 'starts_at', 'ends_at', 'is_active', 'created_by',
     ];
 
@@ -28,6 +29,12 @@ class Advertisement extends Model
             'ends_at' => 'datetime',
             'is_active' => 'boolean',
         ];
+    }
+
+    /** The picture to show: the uploaded image when there is one, otherwise the linked image. */
+    public function imageUrl(): ?string
+    {
+        return $this->image_path === null ? $this->image_url : Storage::disk('public')->url($this->image_path);
     }
 
     public function canteen(): BelongsTo

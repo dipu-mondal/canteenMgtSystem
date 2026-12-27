@@ -20,13 +20,13 @@ import FirstLoginSetup from '../pages/FirstLoginSetup';
 import FixedCosts from '../pages/FixedCosts';
 import Ledger from '../pages/Ledger';
 import Login from '../pages/Login';
+import MealManagement from '../pages/MealManagement';
 import Meals from '../pages/Meals';
 import MemberDeposits from '../pages/MemberDeposits';
 import Members from '../pages/Members';
 import Notices from '../pages/Notices';
 import Reports from '../pages/Reports';
 import Revenue from '../pages/Revenue';
-import Sessions from '../pages/Sessions';
 import SuperAdminDashboard from '../pages/SuperAdminDashboard';
 
 /** Every response is a shape each page reads without a key of its own missing. */
@@ -38,6 +38,7 @@ const ANSWERS = {
   revenue: { revenue: {} },
   advertisements: { advertisements: [] },
   notices: { notices: [] },
+  'meal-settings': { slots: {}, advance_booking_days: 7, session: null },
   sessions: { sessions: [] },
   users: { users: [] },
   bazar: { expenses: [] },
@@ -67,11 +68,11 @@ describe('every page mounts', () => {
     ['DesignLab', DesignLab, '/design-lab'],
     ['AdminDashboard', AdminDashboard, '/admin/dashboard'],
     ['AdminSetup', AdminSetup, '/admin/setup'],
-    ['Sessions', Sessions, '/admin/sessions'],
     ['Members', Members, '/admin/members'],
     ['Billing', Billing, '/admin/billing'],
     ['Advertisements', Advertisements, '/admin/advertisements'],
     ['Notices', Notices, '/admin/notices'],
+    ['MealManagement', MealManagement, '/admin/meals'],
     ['Meals', Meals, '/manager/meals'],
     ['Bazar', Bazar, '/manager/bazar'],
     ['Deposits', Deposits, '/manager/deposits'],

@@ -45,19 +45,21 @@ export default function Notices({ kind }) {
         <NoticeBoard notices={notices} />
       </Card>
 
-      <Card title="Write a notice">
-        <form className="form" onSubmit={publish}>
-          <Field label="Title">
-            <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required />
-          </Field>
-          <Field label="Message">
-            <textarea rows={3} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} required />
-          </Field>
-          <button type="submit" disabled={action.busy}>
-            Publish notice
-          </button>
-        </form>
-      </Card>
+      {session?.role !== 'MEMBER' && (
+        <Card title="Write a notice">
+          <form className="form" onSubmit={publish}>
+            <Field label="Title">
+              <input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required />
+            </Field>
+            <Field label="Message">
+              <textarea rows={3} value={form.body} onChange={(event) => setForm({ ...form, body: event.target.value })} required />
+            </Field>
+            <button type="submit" disabled={action.busy}>
+              Publish notice
+            </button>
+          </form>
+        </Card>
+      )}
 
       <ActionOverlays action={action} label="Notice" waiting="Publishing the notice." />
     </>

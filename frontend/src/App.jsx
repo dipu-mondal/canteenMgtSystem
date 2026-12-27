@@ -12,21 +12,28 @@ import DesignLab from './pages/DesignLab';
 import ForgotPassword from './pages/ForgotPassword';
 import AdminSetup from './pages/AdminSetup';
 import AdminDashboard from './pages/AdminDashboard';
-import Sessions from './pages/Sessions';
 import Members from './pages/Members';
+import RoleDelegation from './pages/RoleDelegation';
+import StaffManagement from './pages/StaffManagement';
+import BazarManagement from './pages/BazarManagement';
+import MealManagement from './pages/MealManagement';
 import Billing from './pages/Billing';
+import AdminPopups from './pages/AdminPopups';
 import Advertisements from './pages/Advertisements';
+import AdminNotices from './pages/AdminNotices';
 import Notices from './pages/Notices';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Meals from './pages/Meals';
 import Bazar from './pages/Bazar';
 import Deposits from './pages/Deposits';
 import FixedCosts from './pages/FixedCosts';
+import StaffSalary from './pages/StaffSalary';
 import MemberDashboard from './pages/MemberDashboard';
 import Bookings from './pages/Bookings';
 import Ledger from './pages/Ledger';
 import MemberDeposits from './pages/MemberDeposits';
 import Reports from './pages/Reports';
+import ReportPrint from './pages/ReportPrint';
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
 import Canteens from './pages/Canteens';
 import Revenue from './pages/Revenue';
@@ -90,17 +97,21 @@ export default function App() {
             }
           />
           <Route path="/admin/dashboard" element={<Module module="ORG_ADMIN"><AdminDashboard /></Module>} />
-          <Route path="/admin/sessions" element={<Module module="ORG_ADMIN"><Sessions /></Module>} />
           <Route path="/admin/members" element={<Module module="ORG_ADMIN"><Members /></Module>} />
+          <Route path="/admin/role-delegation" element={<Module module="ORG_ADMIN"><RoleDelegation /></Module>} />
+          <Route path="/admin/staff" element={<Module module="ORG_ADMIN"><StaffManagement /></Module>} />
+          <Route path="/admin/bazar" element={<Module module="ORG_ADMIN"><BazarManagement /></Module>} />
+          <Route path="/admin/meals" element={<Module module="ORG_ADMIN"><MealManagement /></Module>} />
           <Route path="/admin/billing" element={<Module module="ORG_ADMIN"><Billing /></Module>} />
-          <Route path="/admin/advertisements" element={<Module module="ORG_ADMIN"><Advertisements scope="ORGANIZATION" /></Module>} />
-          <Route path="/admin/notices" element={<Module module="ORG_ADMIN"><Notices kind="canteen" /></Module>} />
+          <Route path="/admin/advertisements" element={<Module module="ORG_ADMIN"><AdminPopups /></Module>} />
+          <Route path="/admin/notices" element={<Module module="ORG_ADMIN"><AdminNotices /></Module>} />
 
           <Route path="/manager/dashboard" element={<Module module="MANAGER"><ManagerDashboard /></Module>} />
           <Route path="/manager/meals" element={<Module module="MANAGER"><Meals /></Module>} />
           <Route path="/manager/bazar" element={<Module module="MANAGER"><Bazar /></Module>} />
           <Route path="/manager/deposits" element={<Module module="MANAGER"><Deposits /></Module>} />
           <Route path="/manager/fixed-costs" element={<Module module="MANAGER"><FixedCosts /></Module>} />
+          <Route path="/manager/staff" element={<Module module="MANAGER"><StaffSalary /></Module>} />
           <Route path="/manager/notices" element={<Module module="MANAGER"><Notices kind="canteen" /></Module>} />
 
           <Route path="/member/dashboard" element={<Module module="MEMBER"><MemberDashboard /></Module>} />
@@ -110,6 +121,8 @@ export default function App() {
           <Route path="/member/notices" element={<Module module="MEMBER"><Notices kind="canteen" /></Module>} />
 
           <Route path="/reports" element={<ProtectedRoute><ReportsShell /></ProtectedRoute>} />
+          {/* the print preview stands alone: no sidebar or ribbon, only the sheet and its toolbar */}
+          <Route path="/reports/print/:type" element={<ProtectedRoute><ReportPrint /></ProtectedRoute>} />
 
           <Route path="/super-admin/dashboard" element={<Module module="SUPER_ADMIN"><SuperAdminDashboard /></Module>} />
           <Route path="/super-admin/canteens" element={<Module module="SUPER_ADMIN"><Canteens /></Module>} />

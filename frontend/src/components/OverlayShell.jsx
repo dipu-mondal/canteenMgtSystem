@@ -19,7 +19,25 @@ const activate = (action) => (event) => {
 export function splitSentences(text) {
   const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
   if (clean === '') return [];
-  const parts = clean.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [clean];
+  // a full stop only ends a sentence when a space or the end of the line follows it, so a login id
+  // like "nadia.islam" stays in one piece instead of being cut at its dot. Walked by hand: a regex
+  // that backtracks over such a dot drops the words between them.
+  const parts = [];
+  let current = '';
+  for (let index = 0; index < clean.length; index += 1) {
+    current += clean[index];
+    if (!'.!?'.includes(clean[index])) continue;
+    while (index + 1 < clean.length && '.!?'.includes(clean[index + 1])) {
+      index += 1;
+      current += clean[index];
+    }
+    const next = clean[index + 1];
+    if (next === undefined || next === ' ') {
+      parts.push(current);
+      current = '';
+    }
+  }
+  if (current !== '') parts.push(current);
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 

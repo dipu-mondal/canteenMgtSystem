@@ -7,15 +7,12 @@ import { monthOfNow } from '../lib/format';
 
 function NoticesTable() {
   const [notices, setNotices] = useState([]);
-  const [loading, setLoading] = useState(true);
 
+  // no loading line on the setup page: the board stays off the page until the notices arrive
   useEffect(() => {
     getNotices()
-      .then((data) => {
-        setNotices(data.notices || []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+      .then((data) => setNotices(data?.notices || []))
+      .catch(() => setNotices([]));
   }, []);
 
   const handleDelete = async (id) => {
@@ -28,12 +25,8 @@ function NoticesTable() {
     }
   };
 
-  if (loading) {
-    return <div className="notices-loading">লোড হচ্ছে...</div>;
-  }
-
   if (!notices || notices.length === 0) {
-    return <div className="no-notices">কোনো নোটিশ পাওয়া যায়নি।</div>;
+    return null;
   }
 
   return (

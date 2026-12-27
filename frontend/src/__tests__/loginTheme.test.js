@@ -460,7 +460,7 @@ describe('sign-in field validation', () => {
     fireEvent.change(container.querySelector('input[aria-label="Password"]'), { target: { value: password } });
   }
 
-  it('turns the leading icon red when the user id is wrong and leaves the password alone', () => {
+  it('turns both leading icons red when the user id is wrong', () => {
     const { container } = renderLogin();
     oneChecker(container);
 
@@ -475,7 +475,7 @@ describe('sign-in field validation', () => {
     fireEvent.blur(idInput);
     expect(idField.className).toContain('auth-field--error');
     expect(idInput.getAttribute('aria-invalid')).toBe('true');
-    expect(passwordField.className).not.toContain('auth-field--error');
+    expect(passwordField.className, 'the two fields share one mark').toContain('auth-field--error');
 
     // a login id with a space in the middle is not a login id
     fireEvent.change(idInput, { target: { value: 'rifat 01' } });

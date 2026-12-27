@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountState;
+use App\Enums\MealSlot;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ class Canteen extends Model
         'slogan', 'logo_path', 'email',
         'division', 'district', 'thana', 'area',
         'breakfast_enabled', 'lunch_enabled', 'dinner_enabled',
+        'max_meals_per_slot', 'advance_booking_days',
         'free_until', 'subscription_status', 'subscription_expires_at', 'account_state',
     ];
 
@@ -30,11 +32,31 @@ class Canteen extends Model
             'breakfast_enabled' => 'boolean',
             'lunch_enabled' => 'boolean',
             'dinner_enabled' => 'boolean',
+            'max_meals_per_slot' => 'array',
+            'advance_booking_days' => 'integer',
             'free_until' => 'datetime',
             'subscription_expires_at' => 'datetime',
             'subscription_status' => SubscriptionStatus::class,
             'account_state' => AccountState::class,
         ];
+    }
+
+    /** Meal Management: meals a member may book in one slot on one day, unless the admin says otherwise. */
+    public const DEFAULT_MAX_MEALS = 3;
+
+    /** Meal Management: days ahead of today a member may book (0 = today only), unless the admin says otherwise. */
+    public const DEFAULT_ADVANCE_DAYS = 7;
+
+    public function maxMealsFor(MealSlot $slot): int
+    {
+        $value = $this->max_meals_per_slot[$slot->value] ?? null;
+
+        return is_numeric($value) ? (int) $value : self::DEFAULT_MAX_MEALS;
+    }
+
+    public function advanceBookingDays(): int
+    {
+        return $this->advance_booking_days ?? self::DEFAULT_ADVANCE_DAYS;
     }
 
     public function users(): HasMany

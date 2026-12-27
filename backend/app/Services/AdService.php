@@ -6,8 +6,11 @@ use App\Enums\AdScope;
 use App\Models\Advertisement;
 use App\Models\Canteen;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /** BR-21 / BR-22 two-tier advertising engine. */
@@ -63,6 +66,46 @@ class AdService
         ]);
     }
 
+    /**
+     * An Org Admin's pop-up ad from an uploaded image: stored on the public disk, and made the one
+     * active ad of the canteen, so the newest upload is the one everyone sees.
+     */
+    public function upload(User $actor, string $title, UploadedFile $image): Advertisement
+    {
+        if ($actor->canteen_id === null) {
+            throw ValidationException::withMessages(['canteen' => ['No canteen is attached to this account.']]);
+        }
+
+        $ad = Advertisement::query()->create([
+            'scope' => AdScope::ORGANIZATION->value,
+            'canteen_id' => $actor->canteen_id,
+            'title' => $title,
+            'image_path' => $image->store("ads/{$actor->canteen_id}", 'public'),
+            'priority' => 0,
+            'is_active' => false,
+            'created_by' => $actor->id,
+        ]);
+
+        return $this->activate($ad, $actor);
+    }
+
+    /** One ad at a time per canteen: this one goes on, and every other ad of the canteen goes off. */
+    public function activate(Advertisement $ad, User $actor): Advertisement
+    {
+        $this->assertManageable($ad, $actor);
+
+        DB::transaction(function () use ($ad) {
+            Advertisement::query()
+                ->where('scope', AdScope::ORGANIZATION->value)
+                ->where('canteen_id', $ad->canteen_id)
+                ->whereKeyNot($ad->id)
+                ->update(['is_active' => false]);
+            $ad->forceFill(['is_active' => true])->save();
+        });
+
+        return $ad->refresh();
+    }
+
     public function update(Advertisement $ad, User $actor, array $data): Advertisement
     {
         $this->assertManageable($ad, $actor);
@@ -98,6 +141,12 @@ class AdService
     public function delete(Advertisement $ad, User $actor): void
     {
         $this->assertManageable($ad, $actor);
+
+        // an uploaded picture goes with its ad, so storage keeps no orphan images
+        if ($ad->image_path !== null) {
+            Storage::disk('public')->delete($ad->image_path);
+        }
+
         $ad->delete();
     }
 

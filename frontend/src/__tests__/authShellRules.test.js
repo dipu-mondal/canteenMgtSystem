@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The rules the app's own head and its help modal now follow: a png logo, a capitalised title,
 // icons that answer the pointer with colour alone, an error that lives only in the leading icon,
-// capitalised button labels, and a 350px modal whose only way out is a cross in the corner.
+// capitalised button labels, and a small (300px) modal whose only way out is a cross in the corner.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -86,9 +86,9 @@ function modalChecker(container) {
   const card = dialog.querySelector('.auth-overlay-card');
   expect(card, 'the modal is one card').not.toBeNull();
 
-  // 350px wide and fixed, with 10px of body padding and nothing else padded
+  // the small sheet (300px) and fixed, with 10px of body padding and nothing else padded
   const modalRule = rule('.auth-overlay-card');
-  expect(declared(modalRule, 'width'), 'a modal is 350px wide, not a fluid box').toBe('350px');
+  expect(declared(modalRule, 'width'), 'a modal is the small sheet, not a fluid box').toBe('var(--sheet-small)');
   expect(declared(modalRule, 'padding'), 'the modal body pads 10px').toBe('10px');
   expect(declared(rule('.auth-overlay-card *'), 'padding'), 'no child brings a pad of its own').toBe('0');
 
@@ -216,14 +216,14 @@ describe('icons inside a field', () => {
 describe('a wrong field', () => {
   afterEach(cleanup);
 
-  it('turns only the leading icon of the wrong field red, with no error log beside it', () => {
+  it('turns the leading icons of both fields red when either is wrong, with no error log beside them', () => {
     const { container } = renderLogin();
     fireEvent.change(idInput(container), { target: { value: 'ab' } });
     fireEvent.change(wordInput(container), { target: { value: 'Secret@123' } });
     fireEvent.submit(container.querySelector('.auth-card'));
 
     expect(isMarked(idInput(container))).toBe(true);
-    expect(isMarked(wordInput(container))).toBe(false);
+    expect(isMarked(wordInput(container)), 'the two fields share one mark').toBe(true);
     expect(container.querySelector('.note'), 'no separate error log').toBeNull();
 
     // the colour of the icon is the whole of the error
@@ -272,11 +272,12 @@ describe('a wrong field', () => {
       );
 
       expect(isMarked(idInput(container)), 'the field the api named carries the error').toBe(true);
-      expect(isMarked(wordInput(container)), 'the field it did not name stays plain').toBe(false);
+      expect(isMarked(wordInput(container)), 'and the other field with it').toBe(true);
       expect(screen.queryByText(/credentials do not match/i), 'and nothing is printed').toBeNull();
       // typing again lifts the mark
       fireEvent.change(idInput(container), { target: { value: 'rifat02' } });
       expect(isMarked(idInput(container))).toBe(false);
+      expect(isMarked(wordInput(container)), 'from both fields').toBe(false);
     } finally {
       globalThis.fetch = original;
     }
@@ -335,7 +336,7 @@ describe('button labels', () => {
 describe('the help modal', () => {
   afterEach(cleanup);
 
-  it('is a fixed 350px sheet with 10px of body padding and a cross in the corner', () => {
+  it('is the fixed small sheet with 10px of body padding and a cross in the corner', () => {
     const { container } = renderLogin();
     for (const icon of container.querySelectorAll('.auth-field-icon')) {
       fireEvent.click(icon);

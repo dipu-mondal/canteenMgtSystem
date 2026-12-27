@@ -48,8 +48,9 @@ export default function Ribbon({ groups }) {
   const pageName =
     groups.flatMap((group) => group.items).find((item) => item.to === pathname)?.label ?? 'Canteen';
   const accountName = session?.user?.canteen_name ?? 'Canteen';
-  // the mark beside the account menu reads the person who is signed in; an org admin is not a
-  // person but the organization itself, so that one reads ORG ADMIN instead of a name
+  // the greeting and the mark beside the account menu both name the signed-in user, never the
+  // canteen; an org admin is not a person but the organization itself, so that one reads
+  // ORG ADMIN instead of a name
   const accountLabel = session?.user?.role === 'ORG_ADMIN' ? 'ORG ADMIN' : (session?.user?.name || accountName);
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -86,7 +87,7 @@ export default function Ribbon({ groups }) {
         />
         <div className="ribbon-id-text">
           <h2 className="ribbon-title">{pageName}</h2>
-          <p className="ribbon-greeting">{greeting()}, {accountName} · {today}</p>
+          <p className="ribbon-greeting">{greeting()}, {accountLabel} · {today}</p>
         </div>
       </div>
 

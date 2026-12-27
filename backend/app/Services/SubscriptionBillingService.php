@@ -9,15 +9,20 @@ use App\Models\SubscriptionPayment;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** BR-19 online renewal + BR-20 cash settlement recorded by the Super Admin. */
 class SubscriptionBillingService
 {
-    public function __construct(private readonly SubscriptionLifecycleService $lifecycle) {}
+    public function __construct(
+        private readonly SubscriptionLifecycleService $lifecycle,
+        private readonly SubscriptionFundService $fund,
+    ) {}
 
     public function payOnline(Canteen $canteen, User $admin, float $amount, int $months, ?string $reference = null): SubscriptionPayment
     {
-        return $this->settle($canteen, $amount, $months, PaymentMethod::ONLINE, $admin, $admin, $reference);
+        // the Org Admin pays from the subscription fund, and never more than it holds
+        return $this->settle($canteen, $amount, $months, PaymentMethod::ONLINE, $admin, $admin, $reference, capToFund: true);
     }
 
     public function recordCash(Canteen $canteen, User $superAdmin, float $amount, int $months, ?string $reference = null): SubscriptionPayment
@@ -33,10 +38,18 @@ class SubscriptionBillingService
         ?User $paidByAdmin,
         User $recordedBy,
         ?string $reference = null,
+        bool $capToFund = false,
     ): SubscriptionPayment {
-        return DB::transaction(function () use ($canteen, $amount, $months, $method, $paidByAdmin, $recordedBy, $reference) {
+        return DB::transaction(function () use ($canteen, $amount, $months, $method, $paidByAdmin, $recordedBy, $reference, $capToFund) {
             /** @var Canteen $locked */
             $locked = Canteen::query()->lockForUpdate()->findOrFail($canteen->id);
+
+            // checked under the canteen lock, so two payments at once cannot both spend the same balance
+            if ($capToFund && round($amount, 2) > $this->fund->balance($locked)) {
+                throw ValidationException::withMessages([
+                    'amount' => 'The amount is more than the subscription fund holds.',
+                ]);
+            }
             $now = Carbon::now();
 
             $anchor = $this->lifecycle->anchor($locked);

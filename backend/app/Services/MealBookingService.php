@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\BookingStatus;
 use App\Enums\MealSlot;
+use App\Models\Canteen;
 use App\Models\MealBooking;
 use App\Models\CanteenSession;
 use App\Models\User;
@@ -31,11 +32,12 @@ class MealBookingService
         $this->assertSessionOpen($session);
         $this->assertDateInSession($session, $mealDate);
         $this->assertNotPast($mealDate, $now);
-
-        $quantities = $this->normaliseQuantities($session, $quantities);
-        $this->assertSlotsEnabled($session, $quantities);
+        $this->assertWithinAdvanceWindow($session, $mealDate, $now);
 
         $existing = $this->findBooking($session, $member, $mealDate);
+
+        $quantities = $this->normaliseQuantities($session, $quantities, $existing);
+        $this->assertSlotsEnabled($session, $quantities);
 
         if ($existing !== null) {
             $this->assertEditableByMember($existing, $quantities, $session, $mealDate, $now);
@@ -223,8 +225,14 @@ class MealBookingService
         $this->assertBeforeCutoff($session, $mealDate, $changed, $now);
     }
 
-    private function normaliseQuantities(CanteenSession $session, array $input): array
+    /**
+     * Meal Management: each slot is capped at the Org Admin's max meals per day. A slot the member
+     * leaves unchanged on an existing booking is not re-checked, so lowering the max never blocks
+     * editing the other slots of a booking made under the old rule.
+     */
+    private function normaliseQuantities(CanteenSession $session, array $input, ?MealBooking $existing = null): array
     {
+        $canteen = $session->canteen;
         $quantities = [];
 
         foreach ([MealSlot::BREAKFAST, MealSlot::LUNCH, MealSlot::DINNER] as $slot) {
@@ -237,10 +245,12 @@ class MealBookingService
             }
 
             $qty = (int) $value;
+            $max = $canteen?->maxMealsFor($slot) ?? Canteen::DEFAULT_MAX_MEALS;
+            $unchanged = $existing !== null && $qty === (int) $existing->{$slot->qtyColumn()};
 
-            if ($qty < 0 || $qty > 3) {
+            if ($qty < 0 || ($qty > $max && ! $unchanged)) {
                 throw ValidationException::withMessages([
-                    $slot->value => ["{$slot->value} quantity must be between 0 and 3 meals."],
+                    $slot->value => ["{$slot->value} quantity must be between 0 and {$max} meals."],
                 ]);
             }
 
@@ -248,6 +258,35 @@ class MealBookingService
         }
 
         return $quantities;
+    }
+
+    /**
+     * Meal Management: the last date a member may book from $now - today plus the Org Admin's
+     * advance days, never past the end of the session month.
+     */
+    public function lastBookableDate(CanteenSession $session, ?Carbon $now = null): Carbon
+    {
+        $now ??= Carbon::now();
+        $days = $session->canteen?->advanceBookingDays() ?? Canteen::DEFAULT_ADVANCE_DAYS;
+        $last = $now->copy()->startOfDay()->addDays($days);
+        $monthEnd = $session->monthEnd()->copy()->startOfDay();
+
+        return $last->greaterThan($monthEnd) ? $monthEnd : $last;
+    }
+
+    /** Meal Management: future dates open only as far ahead as the Org Admin allows (0 = today only). */
+    private function assertWithinAdvanceWindow(CanteenSession $session, Carbon $mealDate, Carbon $now): void
+    {
+        $days = $session->canteen?->advanceBookingDays() ?? Canteen::DEFAULT_ADVANCE_DAYS;
+        $last = $now->copy()->startOfDay()->addDays($days);
+
+        if ($mealDate->copy()->startOfDay()->greaterThan($last)) {
+            throw ValidationException::withMessages([
+                'meal_date' => [$days === 0
+                    ? 'Booking is open for today only.'
+                    : "You can book up to {$days} days ahead (until {$last->toDateString()})."],
+            ]);
+        }
     }
 
     /** BR-03: a disabled meal slot cannot be booked. */

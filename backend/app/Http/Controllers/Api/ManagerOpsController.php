@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\BookingStatus;
 use App\Enums\DepositMethod;
-use App\Enums\MealSlot;
 use App\Models\BazarExpense;
+use App\Models\BazarItem;
+use App\Models\BazarUnit;
+use App\Models\CanteenSession;
 use App\Models\MealBooking;
 use App\Models\MemberDeposit;
-use App\Models\CanteenSession;
 use App\Models\User;
 use App\Services\LedgerService;
 use App\Services\MealBookingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 /** BR-04 bazar, BR-06 acceptance, BR-07 carry-over, BR-11 cash deposits, BR-12 cash in hand. */
 class ManagerOpsController extends ApiController
@@ -143,9 +145,21 @@ class ManagerOpsController extends ApiController
                 'note' => $e->note,
             ])->values();
 
+        // the canteen's two bazar lists, kept by the Org Admin: the manager picks an item and a unit
+        $pick = fn (string $model) => $model::query()
+            ->where('canteen_id', $session->canteen_id)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($entry) => ['id' => $entry->id, 'name' => $entry->name])
+            ->values();
+        $items = $pick(BazarItem::class);
+        $units = $pick(BazarUnit::class);
+
         return response()->json([
             'session' => $this->sessionRow($session),
             'expenses' => $expenses,
+            'items' => $items,
+            'units' => $units,
             'total_bazar' => round((float) $expenses->sum('total_amount'), 2),
         ]);
     }
@@ -156,12 +170,18 @@ class ManagerOpsController extends ApiController
         $session = $this->sessionFor($request->user(), $request->query('month'));
         $this->requireOpenSession($session);
 
+        // the item and the unit are picked from the canteen's own bazar lists, with how much was bought
         $data = $request->validate([
             'expense_date' => ['required', 'date'],
-            'items_summary' => ['required', 'string', 'max:255'],
+            'bazar_item_id' => ['required', 'integer', Rule::exists('bazar_items', 'id')->where('canteen_id', $session->canteen_id)],
+            'bazar_unit_id' => ['required', 'integer', Rule::exists('bazar_units', 'id')->where('canteen_id', $session->canteen_id)],
+            'quantity' => ['required', 'numeric', 'gt:0', 'max:99999999'],
             'total_amount' => ['required', 'numeric', 'min:0.01'],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
+        $item = BazarItem::query()->findOrFail($data['bazar_item_id']);
+        $unit = BazarUnit::query()->findOrFail($data['bazar_unit_id']);
+        $quantity = round((float) $data['quantity'], 2);
 
         $date = Carbon::parse($data['expense_date'])->startOfDay();
 
@@ -175,7 +195,11 @@ class ManagerOpsController extends ApiController
         $expense = $session->bazarExpenses()->create([
             'recorded_by' => $request->user()->id,
             'expense_date' => $date->toDateString(),
-            'items_summary' => $data['items_summary'],
+            'bazar_item_id' => $item->id,
+            'bazar_unit_id' => $unit->id,
+            'quantity' => $quantity,
+            // the written line, e.g. "Rice 5 kg": it stays even if the item or unit later leaves its list
+            'items_summary' => $item->name.' '.rtrim(rtrim(number_format($quantity, 2, '.', ''), '0'), '.').' '.$unit->name,
             'total_amount' => round((float) $data['total_amount'], 2),
             'note' => $data['note'] ?? null,
         ]);

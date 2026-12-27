@@ -24,6 +24,7 @@ class FixedCostController extends ApiController
             'id' => $c->id,
             'title' => $c->title,
             'monthly_amount' => $c->monthly_amount,
+            'is_subscription' => (bool) $c->is_subscription,
             'effective_from' => $c->effective_from?->toDateString(),
             'daily_per_member_share' => $c->daily_per_member_share,
         ])->values();
@@ -51,6 +52,7 @@ class FixedCostController extends ApiController
             'title' => ['required', 'string', 'max:120'],
             'monthly_amount' => ['required', 'numeric', 'min:0.01'],
             'effective_from' => ['nullable', 'date'],
+            'is_subscription' => ['sometimes', 'boolean'],
         ]);
 
         $cost = $this->fixedCosts->add(
@@ -58,6 +60,7 @@ class FixedCostController extends ApiController
             $data['title'],
             (float) $data['monthly_amount'],
             isset($data['effective_from']) ? \Illuminate\Support\Carbon::parse($data['effective_from']) : null,
+            (bool) ($data['is_subscription'] ?? false),
         );
 
         return response()->json([
@@ -65,6 +68,7 @@ class FixedCostController extends ApiController
                 'id' => $cost->id,
                 'title' => $cost->title,
                 'monthly_amount' => $cost->monthly_amount,
+                'is_subscription' => (bool) $cost->is_subscription,
                 'daily_per_member_share' => $cost->daily_per_member_share,
             ],
             'total_monthly_fixed_costs' => round($session->refresh()->totalMonthlyFixedCosts(), 2),

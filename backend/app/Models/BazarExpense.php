@@ -11,13 +11,14 @@ class BazarExpense extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['session_id', 'recorded_by', 'expense_date', 'items_summary', 'total_amount', 'note'];
+    protected $fillable = ['session_id', 'recorded_by', 'bazar_item_id', 'bazar_unit_id', 'quantity', 'expense_date', 'items_summary', 'total_amount', 'note'];
 
     protected function casts(): array
     {
         return [
             'expense_date' => 'date',
             'total_amount' => 'float',
+            'quantity' => 'float',
         ];
     }
 

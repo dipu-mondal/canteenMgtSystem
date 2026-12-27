@@ -13,7 +13,7 @@ class Notice extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['canteen_id', 'posted_by', 'poster_role', 'scope', 'title', 'body'];
+    protected $fillable = ['canteen_id', 'posted_by', 'recipient_user_id', 'poster_role', 'scope', 'title', 'body'];
 
     protected function casts(): array
     {
@@ -31,5 +31,11 @@ class Notice extends Model
     public function poster(): BelongsTo
     {
         return $this->belongsTo(User::class, 'posted_by');
+    }
+
+    /** The one person a canteen notice went to; none when it went to everyone. */
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_user_id');
     }
 }

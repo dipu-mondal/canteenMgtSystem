@@ -14,8 +14,9 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'canteen_id', 'name', 'login_id', 'email', 'phone',
-        'password', 'role', 'status', 'must_change_credentials',
+        'canteen_id', 'name', 'first_name', 'last_name', 'login_id', 'email', 'phone',
+        'nid', 'short_address',
+        'password', 'role', 'role_started_on', 'role_ends_on', 'scheduled_role_starts_on', 'scheduled_role_ends_on', 'status', 'deactivated_on', 'must_change_credentials',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -26,6 +27,11 @@ class User extends Authenticatable
             'password' => 'hashed',
             'must_change_credentials' => 'boolean',
             'role' => Role::class,
+            'role_started_on' => 'date',
+            'role_ends_on' => 'date',
+            'scheduled_role_starts_on' => 'date',
+            'scheduled_role_ends_on' => 'date',
+            'deactivated_on' => 'date',
         ];
     }
 

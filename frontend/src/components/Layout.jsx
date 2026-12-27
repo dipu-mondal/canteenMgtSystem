@@ -1,7 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
-import AdOverlayQueue from './AdOverlayQueue';
 import ModuleSwitcher from './ModuleSwitcher';
 import Ribbon from './Ribbon';
 import SidebarBrand from './SidebarBrand';
@@ -9,7 +8,7 @@ import SubscriptionBanner from './SubscriptionBanner';
 import { APP_SLOGAN } from '../lib/branding';
 import {
   faGear, faChartLine, faUsers, faCreditCard, faBell, faFileText,
-  faUtensils, faHome, faCalendar, faShoppingBasket, faReceipt
+  faUtensils, faHome, faShoppingBasket, faReceipt, faUserShield, faUsersGear, faBasketShopping, faMoneyBillWave
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -21,7 +20,7 @@ const NAV_GROUPS = {
         { to: '/super-admin/dashboard', label: 'Overview', icon: faHome },
         { to: '/super-admin/canteens', label: 'Organizations', icon: faUsers },
         { to: '/super-admin/revenue', label: 'Revenue', icon: faChartLine },
-        { to: '/super-admin/advertisements', label: 'Pop-ups', icon: faBell },
+        { to: '/super-admin/advertisements', label: 'Pop-Ups', icon: faBell },
         { to: '/super-admin/notices', label: 'Notices', icon: faFileText },
       ],
     },
@@ -30,15 +29,18 @@ const NAV_GROUPS = {
     {
       label: 'Canteen',
       items: [
-        { to: '/admin/setup', label: 'Canteen setup', icon: faGear },
+        { to: '/admin/setup', label: 'Canteen Setup', icon: faGear },
       ],
     },
     {
       label: 'Management',
       items: [
         { to: '/admin/dashboard', label: 'Overview', icon: faHome },
-        { to: '/admin/sessions', label: 'Monthly sessions', icon: faCalendar },
-        { to: '/admin/members', label: 'Members', icon: faUsers },
+        { to: '/admin/members', label: 'Members Management', icon: faUsers },
+        { to: '/admin/role-delegation', label: 'Role Delegation', icon: faUserShield },
+        { to: '/admin/staff', label: 'Staff Management', icon: faUsersGear },
+        { to: '/admin/bazar', label: 'Bazar Management', icon: faBasketShopping },
+        { to: '/admin/meals', label: 'Meal Management', icon: faUtensils },
       ],
     },
     {
@@ -50,7 +52,7 @@ const NAV_GROUPS = {
     {
       label: 'Communication',
       items: [
-        { to: '/admin/advertisements', label: 'Pop-ups', icon: faBell },
+        { to: '/admin/advertisements', label: 'Pop-Ups', icon: faBell },
         { to: '/admin/notices', label: 'Notices', icon: faFileText },
       ],
     },
@@ -66,10 +68,11 @@ const NAV_GROUPS = {
       label: 'Daily Operations',
       items: [
         { to: '/manager/dashboard', label: 'Overview', icon: faHome },
-        { to: '/manager/meals', label: 'Meal register', icon: faUtensils },
+        { to: '/manager/meals', label: 'Meal Register', icon: faUtensils },
         { to: '/manager/bazar', label: 'Bazar', icon: faShoppingBasket },
         { to: '/manager/deposits', label: 'Deposits', icon: faCreditCard },
-        { to: '/manager/fixed-costs', label: 'Fixed costs', icon: faReceipt },
+        { to: '/manager/fixed-costs', label: 'Fixed Costs', icon: faReceipt },
+        { to: '/manager/staff', label: 'Staff Salary', icon: faMoneyBillWave },
       ],
     },
     {
@@ -90,8 +93,8 @@ const NAV_GROUPS = {
       label: 'My Canteen',
       items: [
         { to: '/member/dashboard', label: 'Overview', icon: faHome },
-        { to: '/member/bookings', label: 'Meal bookings', icon: faUtensils },
-        { to: '/member/ledger', label: 'My ledger', icon: faFileText },
+        { to: '/member/bookings', label: 'Meal Bookings', icon: faUtensils },
+        { to: '/member/ledger', label: 'My Ledger', icon: faFileText },
         { to: '/member/deposits', label: 'Deposits', icon: faCreditCard },
       ],
     },
@@ -165,7 +168,6 @@ export default function Layout({ module, children }) {
       </main>
       </div>
 
-      <AdOverlayQueue ads={session?.ads} />
     </div>
   );
 }

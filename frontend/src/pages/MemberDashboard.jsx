@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
+import DashboardAd from '../components/DashboardAd';
 import NoticeBoard from '../components/NoticeBoard';
 import { Card, ErrorNote, Stat } from '../components/ui';
 import { money } from '../lib/format';
@@ -44,6 +45,7 @@ export default function MemberDashboard() {
           <NoticeBoard notices={data?.notices ?? []} compact />
         </Card>
       </div>
+      <DashboardAd />
     </>
   );
 }

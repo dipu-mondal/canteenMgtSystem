@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureCredentialsUpdated;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSetupCompleted;
 use App\Http\Middleware\EnsureTenantAccess;
+use App\Http\Middleware\ExpireRoleTerms;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -25,11 +26,14 @@ return Application::configure(basePath: dirname(__DIR__))
             'credentials' => EnsureCredentialsUpdated::class,
             'setup' => EnsureSetupCompleted::class,
             'subscription' => CheckSubscriptionAccess::class,
+            'role-term' => ExpireRoleTerms::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
         // BR-17: nightly lifecycle evaluation (grace -> restricted -> suspended).
         $schedule->command('subscriptions:evaluate')->dailyAt('00:05');
+        // Role delegation: a manager's term ends the day after its To date.
+        $schedule->command('roles:expire')->dailyAt('00:01');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

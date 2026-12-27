@@ -127,8 +127,9 @@ describe('the name beside the account mark in the ribbon', () => {
     oneChecker(container, { page: '.ribbon' });
 
     expect(NAME_OF(container), 'never the canteen name').not.toBe(CANTEEN);
-    // the greeting still carries the canteen, that is the one place it belongs
-    expect(container.querySelector('.ribbon-greeting').textContent).toContain(CANTEEN);
+    // the greeting names the signed-in user too, never the canteen
+    expect(container.querySelector('.ribbon-greeting').textContent).toContain('Rifat Hasan');
+    expect(container.querySelector('.ribbon-greeting').textContent).not.toContain(CANTEEN);
     // and the account mark is still the canteen's, not the person's
     expect(container.querySelector('.ribbon-account-btn .tenant-logo')).not.toBeNull();
   });

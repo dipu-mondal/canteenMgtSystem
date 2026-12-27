@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Friday Special ad, 500 × 500</title>
+<!-- Source of ads/friday-polao-ad.png. Edit the text here, then re-export at 500 × 500.
+     The top-right corner stays clear: the pop-up puts its close cross there. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;600;800&family=Hind+Siliguri:wght@500;700&display=block">
+<style>
+  :root {
+    --deep: #0b4a3b;
+    --green: #16866a;
+    --cream: #fbf3e2;
+    --saffron: #f2a93b;
+    --chilli: #2f9e4f;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 500px; height: 500px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: 'Roboto Condensed', 'Hind Siliguri', sans-serif;
+    color: var(--cream);
+    background:
+      radial-gradient(circle at 78% 72%, rgba(242, 169, 59, 0.22), transparent 55%),
+      linear-gradient(155deg, #11705a 0%, var(--deep) 70%);
+  }
+  /* a faint dotted weave over the green */
+  body::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: radial-gradient(rgba(251, 243, 226, 0.07) 1.2px, transparent 1.3px);
+    background-size: 14px 14px;
+  }
+  .plate { position: absolute; right: -104px; bottom: -84px; width: 380px; height: 380px; }
+  .copy { position: absolute; left: 34px; top: 34px; width: 270px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px 6px 10px;
+    border-radius: 999px;
+    background: var(--saffron); color: var(--deep);
+    font-size: 14px; font-weight: 800; letter-spacing: 0.14em;
+  }
+  .tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--deep); }
+  .bn { margin-top: 18px; font-family: 'Hind Siliguri', sans-serif; font-size: 20px; font-weight: 700; color: var(--saffron); }
+  h1 {
+    margin-top: 2px;
+    font-size: 78px; line-height: 0.88; font-weight: 800;
+    letter-spacing: -0.01em; text-transform: uppercase;
+  }
+  h1 span { display: block; color: var(--saffron); }
+  .lede { margin-top: 16px; width: 200px; font-size: 16px; line-height: 1.35; color: rgba(251, 243, 226, 0.86); }
+  .price {
+    position: absolute; left: 34px; bottom: 96px;
+    display: flex; align-items: baseline; gap: 6px;
+  }
+  .price b { font-family: 'Hind Siliguri', sans-serif; font-size: 30px; font-weight: 700; color: var(--saffron); }
+  .price strong { font-size: 62px; font-weight: 800; line-height: 1; }
+  .price small { font-size: 15px; font-weight: 600; color: rgba(251, 243, 226, 0.75); letter-spacing: 0.04em; }
+  .strip {
+    position: absolute; left: 0; bottom: 0; width: 100%; height: 62px;
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 34px;
+    background: var(--cream); color: var(--deep);
+    font-size: 17px; font-weight: 600;
+  }
+  .strip svg { flex: none; }
+  .strip em { font-style: normal; font-weight: 800; color: var(--green); }
+</style>
+</head>
+<body>
+  <svg class="plate" viewBox="0 0 380 380" aria-hidden="true">
+    <defs>
+      <radialGradient id="rim" cx="50%" cy="45%" r="55%">
+        <stop offset="0" stop-color="#fffaf0"/>
+        <stop offset="1" stop-color="#e9dcc2"/>
+      </radialGradient>
+      <radialGradient id="rice" cx="45%" cy="40%" r="60%">
+        <stop offset="0" stop-color="#f7d58e"/>
+        <stop offset="1" stop-color="#e0a84a"/>
+      </radialGradient>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#04261e" flood-opacity="0.55"/>
+      </filter>
+    </defs>
+    <circle cx="190" cy="190" r="178" fill="url(#rim)" filter="url(#shadow)"/>
+    <circle cx="190" cy="190" r="150" fill="#f1e6cf"/>
+    <circle cx="190" cy="190" r="138" fill="url(#rice)"/>
+    <g id="grains"></g>
+    <g id="toppings"></g>
+  </svg>
+
+  <div class="copy">
+    <span class="tag"><i></i>FRIDAY SPECIAL</span>
+    <p class="bn">মোরগ পোলাও</p>
+    <h1>Chicken<span>Polao</span></h1>
+    <p class="lede">Kalijira rice with tender chicken roast and egg, hot at lunch.</p>
+  </div>
+
+  <div class="price"><b>৳</b><strong>120</strong><small>/ PLATE</small></div>
+
+  <div class="strip">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16866a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.5 2.5 4.5-5"/></svg>
+    <span>Book your meal in the app <em>before 10 AM</em></span>
+  </div>
+
+  <script>
+    // rice grains and toppings, scattered the same way on every render (a fixed seed)
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const ns = 'http://www.w3.org/2000/svg';
+    const add = (parent, tag, attrs) => {
+      const node = document.createElementNS(ns, tag);
+      for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+      document.getElementById(parent).appendChild(node);
+      return node;
+    };
+    const tones = ['#fff3d2', '#fbe2a6', '#f4c76c', '#e9b052', '#fff8e6'];
+    for (let i = 0; i < 900; i += 1) {
+      const angle = rnd() * Math.PI * 2;
+      const dist = Math.sqrt(rnd()) * 132;
+      const x = 190 + Math.cos(angle) * dist;
+      const y = 190 + Math.sin(angle) * dist;
+      add('grains', 'ellipse', { cx: x, cy: y, rx: 5.2, ry: 1.7, fill: tones[Math.floor(rnd() * tones.length)], transform: `rotate(${rnd() * 180} ${x} ${y})`, opacity: 0.95 });
+    }
+    // roast chicken pieces: golden-brown with a glaze highlight
+    const chicken = [[150, 140], [225, 128], [255, 196], [205, 225], [140, 210], [118, 168], [240, 255], [170, 262], [100, 230]];
+    for (const [x, y] of chicken) {
+      const r = 15 + rnd() * 7;
+      add('toppings', 'rect', { x: x - r, y: y - r * 0.8, width: r * 2, height: r * 1.6, rx: r * 0.6, fill: '#9c4f1c', transform: `rotate(${rnd() * 90} ${x} ${y})` });
+      add('toppings', 'rect', { x: x - r * 0.75, y: y - r * 0.55, width: r * 1.2, height: r * 0.7, rx: r * 0.35, fill: '#c46e2c', transform: `rotate(${rnd() * 90} ${x} ${y})` });
+      add('toppings', 'ellipse', { cx: x - r * 0.25, cy: y - r * 0.3, rx: r * 0.35, ry: r * 0.16, fill: '#f0a85e', opacity: 0.8 });
+    }
+    // fried onion strands
+    for (let i = 0; i < 26; i += 1) {
+      const x = 110 + rnd() * 160;
+      const y = 110 + rnd() * 160;
+      add('toppings', 'path', { d: `M${x} ${y} q 6 -8 14 -2`, stroke: '#a4561f', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' });
+    }
+    // two green chillies
+    add('toppings', 'path', { d: 'M108 120 q 40 -30 86 -14', stroke: '#2f9e4f', 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' });
+    add('toppings', 'path', { d: 'M108 120 q -8 -4 -12 -12', stroke: '#1f6b35', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' });
+    add('toppings', 'path', { d: 'M212 300 q 40 -6 66 -40', stroke: '#2f9e4f', 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' });
+    add('toppings', 'path', { d: 'M278 260 q 6 -8 4 -16', stroke: '#1f6b35', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' });
+    // half a boiled egg, as morog polao is served
+    add('toppings', 'ellipse', { cx: 186, cy: 180, rx: 24, ry: 19, fill: '#fffdf6', stroke: '#ece3cf', 'stroke-width': 2, transform: 'rotate(-20 186 180)' });
+    add('toppings', 'circle', { cx: 188, cy: 181, r: 10, fill: '#f4b42f' });
+    add('toppings', 'circle', { cx: 185, cy: 178, r: 3.5, fill: '#f9d36e' });
+    // a lemon wedge on the rim
+    add('toppings', 'path', { d: 'M60 118 a 40 40 0 0 1 56 -42 l -26 32 z', fill: '#f7e37a', stroke: '#e7c73c', 'stroke-width': 4 });
+    add('toppings', 'path', { d: 'M90 108 l -22 -6 M90 108 l 2 -26', stroke: '#fff6c4', 'stroke-width': 2 });
+  </script>
+</body>
+</html>

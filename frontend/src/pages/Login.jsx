@@ -104,6 +104,9 @@ export default function Login() {
   // wrong data turns the leading icon red; a field left empty is only wrong once signing in is tried
   const idInvalid = serverMark.loginId || (idProblem !== null && touched.loginId) || (tried && idEmpty);
   const passwordInvalid = serverMark.password || (wordProblem !== null && touched.password) || (tried && wordEmpty);
+  // the two fields share one mark: wrong data in either turns both red, and fixing it clears both
+  const wrong = idInvalid || passwordInvalid;
+  const clearServerMark = () => setServerMark((previous) => (previous.loginId || previous.password ? { loginId: false, password: false } : previous));
 
   const touch = (field) => setTouched((previous) => (previous[field] ? previous : { ...previous, [field]: true }));
 
@@ -183,18 +186,18 @@ export default function Login() {
         {/* 2: user id, password and the sign in control */}
         <div className="auth-fields">
           {/* field titles live in the placeholder; aria-label keeps the fields named for assistive tech */}
-          <div className={`auth-field${idInvalid ? ' auth-field--error' : ''}`}>
+          <div className={`auth-field${wrong ? ' auth-field--error' : ''}`}>
             {fieldIcon('loginId', faUser)}
             <input
               ref={idInput}
               type="text"
               placeholder="User id / Email"
               aria-label="User id / Email"
-              aria-invalid={idInvalid}
+              aria-invalid={wrong}
               value={loginId}
               onChange={(event) => {
                 setLoginId(event.target.value);
-                setServerMark((previous) => (previous.loginId ? { ...previous, loginId: false } : previous));
+                clearServerMark();
               }}
               onBlur={() => touch('loginId')}
               autoComplete="username"
@@ -202,18 +205,18 @@ export default function Login() {
             />
           </div>
 
-          <div className={`auth-field auth-field--password${passwordInvalid ? ' auth-field--error' : ''}`}>
+          <div className={`auth-field auth-field--password${wrong ? ' auth-field--error' : ''}`}>
             {fieldIcon('password', faLock)}
             <input
               ref={passwordInput}
               type={showPassword ? 'text' : 'password'}
               placeholder="Password"
               aria-label="Password"
-              aria-invalid={passwordInvalid}
+              aria-invalid={wrong}
               value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
-                setServerMark((previous) => (previous.password ? { ...previous, password: false } : previous));
+                clearServerMark();
               }}
               onBlur={() => touch('password')}
               autoComplete="current-password"

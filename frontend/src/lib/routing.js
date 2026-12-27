@@ -28,7 +28,7 @@ export const FIRST_LOGIN_PATH = '/first-login-setup';
 export const SUSPENDED_PATH = '/suspended';
 
 /** The api nests the role under `user`; a payload that carries it at the top still reads. */
-function roleOf(session) {
+export function roleOf(session) {
   return session?.role ?? session?.user?.role ?? null;
 }
 

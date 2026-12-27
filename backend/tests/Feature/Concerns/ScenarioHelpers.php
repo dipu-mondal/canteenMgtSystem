@@ -5,6 +5,8 @@ namespace Tests\Feature\Concerns;
 use App\Enums\AccountState;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
+use App\Models\BazarItem;
+use App\Models\BazarUnit;
 use App\Models\Canteen;
 use App\Models\CanteenSession;
 use App\Models\SessionMember;
@@ -68,6 +70,18 @@ trait ScenarioHelpers
     protected function join(CanteenSession $session, User $user, ?Carbon $on = null): SessionMember
     {
         return app(FixedCostService::class)->registerMember($session, $user, $on ?? $session->monthStart());
+    }
+
+    /** Bazar Management: one item on the canteen's bazar item list, ready for the manager to pick. */
+    protected function bazarItem(Canteen $canteen, string $name = 'Rice'): BazarItem
+    {
+        return BazarItem::query()->create(['canteen_id' => $canteen->id, 'name' => $name]);
+    }
+
+    /** Bazar Management: one measurement unit on the canteen's unit list. */
+    protected function bazarUnit(Canteen $canteen, string $name = 'kg'): BazarUnit
+    {
+        return BazarUnit::query()->create(['canteen_id' => $canteen->id, 'name' => $name]);
     }
 
     /** A canteen with an admin, a manager, two members and an open session of the current month. */

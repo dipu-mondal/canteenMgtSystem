@@ -41,6 +41,26 @@ class AdvertisementController extends ApiController
         return response()->json(['advertisement' => $this->row($ad, 0)], 201);
     }
 
+    /** The Org Admin's image ad, uploaded from the Pop-Ups page; it becomes the canteen's active ad. */
+    public function upload(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:160'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:500'],
+        ]);
+        $ad = $this->ads->upload($request->user(), $data['title'], $request->file('image'));
+
+        return response()->json(['advertisement' => $this->row($ad, 0)], 201);
+    }
+
+    /** Makes this ad the canteen's one active ad and switches the others off. */
+    public function activate(Request $request, Advertisement $advertisement): JsonResponse
+    {
+        $ad = $this->ads->activate($advertisement, $request->user());
+
+        return response()->json(['advertisement' => $this->row($ad, 0)]);
+    }
+
     public function update(Request $request, Advertisement $advertisement): JsonResponse
     {
         $data = $request->validate($this->rules(partial: true));
@@ -81,12 +101,13 @@ class AdvertisementController extends ApiController
             'queue_position' => $index + 1,
             'title' => $ad->title,
             'body' => $ad->body,
-            'image_url' => $ad->image_url,
+            'image_url' => $ad->imageUrl(),
             'target_url' => $ad->target_url,
             'priority' => $ad->priority,
             'is_active' => (bool) $ad->is_active,
             'starts_at' => $ad->starts_at?->toIso8601String(),
             'ends_at' => $ad->ends_at?->toIso8601String(),
+            'created_at' => $ad->created_at?->toIso8601String(),
         ];
     }
 }

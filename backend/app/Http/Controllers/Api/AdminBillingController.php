@@ -3,16 +3,18 @@
 namespace App\Http\Controllers\Api;
 
 use App\Services\SubscriptionBillingService;
+use App\Services\SubscriptionFundService;
 use App\Services\SubscriptionLifecycleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** BR-19: online renewal on the Payment Gateway and the billing panel. */
+/** BR-19: the Org Admin's subscription fund, and paying the software company from it. */
 class AdminBillingController extends ApiController
 {
     public function __construct(
         private readonly SubscriptionBillingService $billing,
         private readonly SubscriptionLifecycleService $lifecycle,
+        private readonly SubscriptionFundService $fund,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -26,6 +28,7 @@ class AdminBillingController extends ApiController
         return response()->json([
             'billing' => $this->billing->billingSummary($canteen),
             'subscription' => $this->lifecycle->banner($canteen),
+            'fund' => $this->fund->summary($canteen),
         ]);
     }
 
@@ -65,6 +68,7 @@ class AdminBillingController extends ApiController
             ],
             'billing' => $this->billing->billingSummary($canteen),
             'subscription' => $this->lifecycle->banner($canteen),
+            'fund' => $this->fund->summary($canteen),
         ], 201);
     }
 }

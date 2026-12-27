@@ -6,6 +6,7 @@ use App\Enums\AccountState;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use App\Models\Canteen;
+use App\Services\FixedCostService;
 use App\Services\SubscriptionLifecycleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -21,6 +22,12 @@ class SubscriptionLifecycleTest extends TestCase
     private function lifecycle(): SubscriptionLifecycleService
     {
         return app(SubscriptionLifecycleService::class);
+    }
+
+    /** The manager's subscription share, so the Org Admin's fund holds what a renewal pays. */
+    private function fundWith(array $ctx, float $amount): void
+    {
+        app(FixedCostService::class)->add($ctx['session'], 'Subscription', $amount, null, true);
     }
 
     /** A canteen whose free year ended on 2026-01-01 00:00:00. */
@@ -98,7 +105,9 @@ class SubscriptionLifecycleTest extends TestCase
         $this->getJson('/api/manager/meals')->assertOk();
         $this->postJson('/api/manager/bazar', [
             'expense_date' => '2026-01-09',
-            'items_summary' => 'Vegetables',
+            'bazar_item_id' => $this->bazarItem($ctx['canteen'], 'Vegetables')->id,
+            'bazar_unit_id' => $this->bazarUnit($ctx['canteen'])->id,
+            'quantity' => 3,
             'total_amount' => 450,
         ])->assertStatus(201);
     }
@@ -154,6 +163,7 @@ class SubscriptionLifecycleTest extends TestCase
 
         $this->getJson('/api/reports/canteen')->assertStatus(403);
 
+        $this->fundWith($ctx, 5000);
         $paid = $this->postJson('/api/admin/billing/pay', [
             'amount' => 5000,
             'months' => 12,
@@ -182,6 +192,7 @@ class SubscriptionLifecycleTest extends TestCase
 
         $this->travelTo(Carbon::parse('2026-03-01 10:00:00'));
         $this->actingAsUser($ctx['admin']);
+        $this->fundWith($ctx, 1200);
 
         $this->postJson('/api/admin/billing/pay', ['amount' => 1200, 'months' => 2])->assertStatus(201);
 

@@ -9,13 +9,14 @@ use App\Models\SessionMember;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /** BR-09 fixed cost distribution and BR-10 real-time recalculation. */
 class FixedCostService
 {
     public function __construct(private readonly LedgerService $ledger) {}
 
-    public function add(CanteenSession $session, string $title, float $monthlyAmount, ?Carbon $effectiveFrom = null): FixedCost
+    public function add(CanteenSession $session, string $title, float $monthlyAmount, ?Carbon $effectiveFrom = null, bool $isSubscription = false): FixedCost
     {
         // BR-15: a closed session's ledger is history and may not grow new costs.
         $session->ensureOpen();
@@ -23,6 +24,7 @@ class FixedCostService
         $cost = $session->fixedCosts()->create([
             'title' => $title,
             'monthly_amount' => round($monthlyAmount, 2),
+            'is_subscription' => $isSubscription,
             'effective_from' => ($effectiveFrom ?? Carbon::now())->toDateString(),
             'daily_per_member_share' => 0,
         ]);
@@ -36,6 +38,16 @@ class FixedCostService
     {
         $session = $cost->session;
         $session?->ensureOpen();
+
+        // a subscription share the Org Admin has already paid out of the fund stays put
+        if ($cost->is_subscription && $session?->canteen !== null) {
+            $balance = app(SubscriptionFundService::class)->balance($session->canteen);
+            if (round($balance - (float) $cost->monthly_amount, 2) < 0) {
+                throw ValidationException::withMessages([
+                    'fixed_cost' => 'This subscription share has already been paid to the software company from the fund.',
+                ]);
+            }
+        }
 
         $cost->delete();
 

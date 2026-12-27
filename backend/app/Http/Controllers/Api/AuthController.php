@@ -6,6 +6,7 @@ use App\Enums\AccountState;
 use App\Enums\Role;
 use App\Models\User;
 use App\Services\CredentialService;
+use App\Services\RoleTermService;
 use App\Services\SessionPayloadService;
 use App\Services\SubscriptionLifecycleService;
 use App\Services\TenantService;
@@ -21,6 +22,7 @@ class AuthController extends ApiController
         private readonly SubscriptionLifecycleService $lifecycle,
         private readonly CredentialService $credentials,
         private readonly TenantService $tenants,
+        private readonly RoleTermService $terms,
     ) {}
 
     /** BR-23 / BR-25: login id + password, then the module router payload. */
@@ -85,6 +87,12 @@ class AuthController extends ApiController
                     403
                 );
             }
+        }
+
+        // a due handover or a lapsed term is settled first, so the account signs in as what it now is
+        if ($user->canteen_id !== null) {
+            $this->terms->settle($user->canteen_id);
+            $user->refresh();
         }
 
         $token = $user->createToken('api-'.Role::from($user->role->value)->value)->plainTextToken;

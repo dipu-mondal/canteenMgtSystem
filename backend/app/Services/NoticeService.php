@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\NoticeScope;
+use App\Enums\Role;
 use App\Models\Canteen;
 use App\Models\Notice;
 use App\Models\User;
@@ -25,17 +26,33 @@ class NoticeService
                 ->get();
         }
 
+        // BR-13: a canteen notice sent to one person reaches that person and whoever posted it; the
+        // Org Admin sees every notice the canteen sent.
+        $seesAll = $user->role === Role::ORG_ADMIN;
+
         return Notice::query()
-            ->where(function ($query) use ($user) {
+            ->with(['poster:id,name', 'recipient:id,name'])
+            ->where(function ($query) use ($user, $seesAll) {
                 $query->where('scope', NoticeScope::PLATFORM_GLOBAL->value)
                     ->orWhere(function ($inner) use ($user) {
-                        $inner->whereIn('scope', [
-                            NoticeScope::PLATFORM_TARGETED->value,
-                            NoticeScope::CANTEEN_INTERNAL->value,
-                        ])->where('canteen_id', $user->canteen_id);
+                        $inner->where('scope', NoticeScope::PLATFORM_TARGETED->value)
+                            ->where('canteen_id', $user->canteen_id);
+                    })
+                    ->orWhere(function ($inner) use ($user, $seesAll) {
+                        $inner->where('scope', NoticeScope::CANTEEN_INTERNAL->value)
+                            ->where('canteen_id', $user->canteen_id);
+
+                        if (! $seesAll) {
+                            $inner->where(function ($mine) use ($user) {
+                                $mine->whereNull('recipient_user_id')
+                                    ->orWhere('recipient_user_id', $user->id)
+                                    ->orWhere('posted_by', $user->id);
+                            });
+                        }
                     });
             })
             ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -60,16 +77,34 @@ class NoticeService
         ]);
     }
 
-    /** Org Admin / Manager: canteen internal notice (BR-13). */
+    /**
+     * Org Admin / Manager: canteen internal notice (BR-13), to everyone in the canteen or, with a
+     * recipient, to one member or the manager of this canteen.
+     */
     public function postCanteenNotice(User $actor, array $data): Notice
     {
         if ($actor->canteen_id === null) {
             throw ValidationException::withMessages(['canteen' => ['No canteen is attached to this account.']]);
         }
 
+        $recipientId = $data['recipient_user_id'] ?? null;
+
+        if ($recipientId !== null) {
+            $onRoster = User::query()
+                ->whereKey($recipientId)
+                ->where('canteen_id', $actor->canteen_id)
+                ->whereIn('role', [Role::MEMBER->value, Role::MANAGER->value])
+                ->exists();
+
+            if (! $onRoster) {
+                throw ValidationException::withMessages(['recipient_user_id' => ['Pick a member of this canteen.']]);
+            }
+        }
+
         return Notice::query()->create([
             'canteen_id' => $actor->canteen_id,
             'posted_by' => $actor->id,
+            'recipient_user_id' => $recipientId,
             'poster_role' => $actor->role->value,
             'scope' => NoticeScope::CANTEEN_INTERNAL->value,
             'title' => $data['title'],

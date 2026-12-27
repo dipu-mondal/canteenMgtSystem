@@ -172,12 +172,16 @@ class LedgerAndFinanceTest extends TestCase
         $this->postJson('/api/manager/deposits', ['user_id' => $ctx['member']->id, 'amount' => 2000])->assertStatus(201);
         $this->postJson('/api/manager/bazar', [
             'expense_date' => '2026-06-11',
-            'items_summary' => 'Rice 10kg, oil 2L',
+            'bazar_item_id' => $this->bazarItem($ctx['canteen'])->id,
+            'bazar_unit_id' => $this->bazarUnit($ctx['canteen'])->id,
+            'quantity' => 10,
             'total_amount' => 900,
         ])->assertStatus(201);
         $this->postJson('/api/manager/bazar', [
             'expense_date' => '2026-06-12',
-            'items_summary' => 'Vegetables',
+            'bazar_item_id' => $this->bazarItem($ctx['canteen'], 'Vegetables')->id,
+            'bazar_unit_id' => $this->bazarUnit($ctx['canteen'], 'bundle')->id,
+            'quantity' => 3,
             'total_amount' => 300,
         ])->assertStatus(201);
 
@@ -199,7 +203,9 @@ class LedgerAndFinanceTest extends TestCase
 
         $this->postJson('/api/manager/bazar', [
             'expense_date' => '2026-07-03',
-            'items_summary' => 'Wrong month',
+            'bazar_item_id' => $this->bazarItem($ctx['canteen'])->id,
+            'bazar_unit_id' => $this->bazarUnit($ctx['canteen'])->id,
+            'quantity' => 1,
             'total_amount' => 100,
         ])->assertStatus(422);
 

@@ -8,7 +8,7 @@ import { RESULT_MESSAGES } from '../lib/resultMessages';
  * writes its own sentence and no page prints a note of its own — except a refusal, where the
  * server's own line about the field it rejected is the only sentence worth showing.
  */
-export default function ActionOverlays({ action, label, waiting, message, onClose }) {
+export default function ActionOverlays({ action, label, waiting, message, successMessage, onClose }) {
   const out = onClose ?? action.close;
 
   if (action.busy) {
@@ -16,7 +16,15 @@ export default function ActionOverlays({ action, label, waiting, message, onClos
   }
 
   if (action.done) {
-    return <ResultOverlay tone="success" operation={action.op} label={label} onClose={out} />;
+    return (
+      <ResultOverlay
+        tone="success"
+        operation={action.op}
+        label={label}
+        message={successMessage}
+        onClose={out}
+      />
+    );
   }
 
   if (action.failure) {

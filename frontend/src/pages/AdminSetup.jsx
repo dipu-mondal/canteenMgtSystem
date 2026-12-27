@@ -17,7 +17,6 @@ import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
 import { Card, Field } from '../components/ui';
 import { api } from '../lib/api';
-import NoticesTable from '../components/NoticesTable';
 import { composeAddress, districtNames, divisionNames, readAddress, thanaNames } from '../lib/bdLocations';
 import { monthOfNow } from '../lib/format';
 import { SETUP_HINTS } from '../lib/hintSheets';
@@ -49,9 +48,6 @@ export default function AdminSetup() {
     breakfast_rate: 40,
     lunch_rate: 70,
     dinner_rate: 65,
-    breakfast_cutoff: '22:00',
-    lunch_cutoff: '09:00',
-    dinner_cutoff: '15:00',
   });
   const action = useAction();
   const [help, setHelp] = useState(null);
@@ -116,21 +112,22 @@ export default function AdminSetup() {
       lunch_rate: Number(form.lunch_rate),
       dinner_rate: Number(form.dinner_rate),
     }).forEach(([key, value]) => body.append(key, value === null ? '' : String(value)));
-    body.append(
-      'cutoffs_json',
-      JSON.stringify({
-        breakfast: { time: form.breakfast_cutoff, offset_days: -1 },
-        lunch: { time: form.lunch_cutoff, offset_days: 0 },
-        dinner: { time: form.dinner_cutoff, offset_days: 0 },
-      }),
-    );
+    // cut-offs are Meal Management's: the server gives a new month its defaults, and sending
+    // them from here would undo what the admin set there
     // php only reads multipart on POST, so the verb travels with the body
     body.append('_method', 'PUT');
 
     const result = await action.run('generalSetup', () => api('/admin/setup', { method: 'POST', body }));
     if (!result.ok) return;
+    // the sheet stays until its cross is pressed: no timer, no walk away on its own
     await refresh();
-    navigate('/admin/dashboard', { replace: true });
+  };
+
+  /** The cross of the saved sheet is what walks the Org Admin on to the dashboard. */
+  const leaveSheet = () => {
+    const saved = action.done;
+    action.close();
+    if (saved) navigate('/admin/dashboard', { replace: true });
   };
 
   /** The leading icon of a field opens that field's hint sheet; it never touches the value. */
@@ -234,9 +231,7 @@ export default function AdminSetup() {
         </div>
       </form>
 
-      <ActionOverlays action={action} label="Canteen setup" waiting="Saving the setup." />
-
-      <NoticesTable />
+      <ActionOverlays action={action} label="Canteen setup" waiting="Saving the setup." onClose={leaveSheet} />
 
       {help !== null && <AuthHintSheet sheet={SETUP_HINTS[help]} onClose={() => setHelp(null)} />}
     </Card>
