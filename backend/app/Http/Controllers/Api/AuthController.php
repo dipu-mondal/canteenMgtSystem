@@ -148,27 +148,6 @@ class AuthController extends ApiController
         return response()->json($this->payload->for($request->user()));
     }
 
-    /** BR-25: replace both temporary credentials, then unlock the modules. */
-    public function completeFirstLogin(Request $request): JsonResponse
-    {
-        $user = $request->user();
-
-        // BR-25: the reset only ever applies to the signed-in account that still carries
-        // temporary credentials. Nobody may rewrite another account's login id.
-        if (! $user->must_change_credentials) {
-            abort(403, 'This account has no pending first-login credential reset.');
-        }
-
-        $data = $request->validate([
-            'login_id' => ['required', 'string'],
-            'password' => ['required', 'string'],
-        ]);
-
-        $user = $this->credentials->completeFirstLogin($user, $data['login_id'], $data['password']);
-
-        return response()->json($this->payload->for($user->refresh()));
-    }
-
     public function logout(Request $request): JsonResponse
     {
         $token = $request->user()->currentAccessToken();

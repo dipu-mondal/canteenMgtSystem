@@ -16,7 +16,9 @@ class User extends Authenticatable
     protected $fillable = [
         'canteen_id', 'name', 'first_name', 'last_name', 'login_id', 'email', 'phone',
         'nid', 'short_address',
-        'password', 'role', 'role_started_on', 'role_ends_on', 'scheduled_role_starts_on', 'scheduled_role_ends_on', 'status', 'deactivated_on', 'must_change_credentials',
+        'photo_path', 'date_of_birth', 'blood_group', 'emergency_contact_name', 'emergency_contact_phone',
+        'emergency_contact_relation', 'profession', 'room_no', 'profile_completed_at',
+        'password', 'role', 'role_started_on', 'role_ends_on', 'scheduled_role_starts_on', 'scheduled_role_ends_on', 'status', 'deactivated_on',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -31,14 +33,32 @@ class User extends Authenticatable
     {
         return [
             'password' => 'hashed',
-            'must_change_credentials' => 'boolean',
             'role' => Role::class,
             'role_started_on' => 'date',
             'role_ends_on' => 'date',
             'scheduled_role_starts_on' => 'date',
             'scheduled_role_ends_on' => 'date',
             'deactivated_on' => 'date',
+            'date_of_birth' => 'date',
+            'profile_completed_at' => 'datetime',
         ];
+    }
+
+    /** A Member or a Manager eats in the canteen, so they keep a personal profile. */
+    public function isDiningMember(): bool
+    {
+        return $this->role === Role::MEMBER || $this->role === Role::MANAGER;
+    }
+
+    /** Account Settings gate: a dining member whose profile was never saved. */
+    public function needsProfile(): bool
+    {
+        return $this->isDiningMember() && $this->profile_completed_at === null;
+    }
+
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path === null ? null : \Illuminate\Support\Facades\Storage::disk('public')->url($this->photo_path);
     }
 
     public function canteen(): BelongsTo
@@ -66,13 +86,9 @@ class User extends Authenticatable
         return $this->role === Role::MEMBER;
     }
 
-    /** BR-23 module allocation; BR-25 keeps everything locked until the reset. */
+    /** BR-23 module allocation. */
     public function modules(): array
     {
-        if ($this->must_change_credentials) {
-            return [];
-        }
-
         return $this->role->modules();
     }
 

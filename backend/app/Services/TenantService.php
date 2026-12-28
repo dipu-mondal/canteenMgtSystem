@@ -52,7 +52,6 @@ class TenantService
                 'password' => $data['admin_password'],
                 'role' => Role::ORG_ADMIN->value,
                 'status' => 'ACTIVE',
-                'must_change_credentials' => false,
             ]);
 
             return ['canteen' => $canteen->refresh(), 'admin' => $admin->refresh()];

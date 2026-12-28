@@ -274,3 +274,149 @@ export const PAY_HINTS = {
     points: ['The bKash or Nagad transaction id', 'Optional', 'Up to 120 characters'],
   },
 };
+
+/** What the info icon beside the member's photo explains, the way the canteen logo's does. */
+export const PHOTO_HINT = {
+  title: 'HINT FOR YOUR PHOTO',
+  points: [
+    'A clear photo of your face, png or jpg',
+    'Required before you can save',
+    'Up to 2 MB',
+    'The camera uploads it the moment you pick it',
+    'When empty the first letter of your name is drawn',
+  ],
+};
+
+/** The hint sheets behind the leading icons of the member's Account Settings form. */
+export const ACCOUNT_HINTS = {
+  name: {
+    title: 'HINT FOR NAME',
+    points: [
+      'Entered by your Org Admin',
+      { text: 'You cannot change it here', allowed: false },
+      'Ask your Org Admin if it is wrong',
+    ],
+  },
+  login_id: {
+    title: 'HINT FOR USER ID',
+    points: [
+      'The user id you sign in with',
+      { text: 'You cannot change it here', allowed: false },
+    ],
+  },
+  nid: {
+    title: 'HINT FOR NID',
+    points: [
+      'Your national id number, entered by your Org Admin',
+      { text: 'You cannot change it here', allowed: false },
+      'Ask your Org Admin if it is wrong',
+    ],
+  },
+  role: {
+    title: 'HINT FOR ROLE',
+    points: [
+      'General Member or Manager',
+      { text: 'Only your Org Admin can change it', allowed: false },
+    ],
+  },
+  phone: {
+    title: 'HINT FOR PHONE',
+    points: [
+      { text: 'Digits only, 10 to 15 of them', allowed: true },
+      { text: 'A leading + for the country code is fine', allowed: true },
+      { text: 'Letters are not allowed', allowed: false },
+      { text: 'Required', allowed: true },
+    ],
+  },
+  email: {
+    title: 'HINT FOR EMAIL',
+    points: [
+      'Entered by your Org Admin',
+      { text: 'You cannot change it here', allowed: false },
+      'Ask your Org Admin if it is wrong',
+    ],
+  },
+  short_address: {
+    title: 'HINT FOR SHORT ADDRESS',
+    points: [
+      'Entered by your Org Admin',
+      { text: 'You cannot change it here', allowed: false },
+      'Ask your Org Admin if it is wrong',
+    ],
+  },
+  date_of_birth: {
+    title: 'HINT FOR DATE OF BIRTH',
+    points: [
+      { text: 'Pick the day from the calendar', allowed: true },
+      { text: 'A day in the future is not allowed', allowed: false },
+      { text: 'Required', allowed: true },
+    ],
+  },
+  blood_group: {
+    title: 'HINT FOR BLOOD GROUP',
+    points: [
+      { text: 'One of A+, A-, B+, B-, AB+, AB-, O+, O-', allowed: true },
+      { text: 'Used only in an emergency', allowed: true },
+      { text: 'Required', allowed: true },
+    ],
+  },
+  profession: {
+    title: 'HINT FOR PROFESSION',
+    points: [
+      { text: 'Your job, or where you study', allowed: true },
+      { text: 'e.g. Student, Dhaka University', allowed: true },
+      { text: 'Optional', allowed: true },
+    ],
+  },
+  room_no: {
+    title: 'HINT FOR ROOM / SEAT',
+    points: [
+      { text: 'Where you stay in the mess, like B-12', allowed: true },
+      { text: 'Optional', allowed: true },
+    ],
+  },
+  emergency_contact_name: {
+    title: 'HINT FOR EMERGENCY CONTACT',
+    points: [
+      { text: 'Someone to call if you fall ill', allowed: true },
+      { text: 'Their full name', allowed: true },
+      { text: 'Required', allowed: true },
+    ],
+  },
+  emergency_contact_phone: {
+    title: 'HINT FOR CONTACT PHONE',
+    points: [
+      { text: 'Digits only, 10 to 15 of them', allowed: true },
+      { text: 'A leading + for the country code is fine', allowed: true },
+      { text: 'Letters are not allowed', allowed: false },
+      { text: 'Required', allowed: true },
+    ],
+  },
+  emergency_contact_relation: {
+    title: 'HINT FOR RELATION',
+    points: [
+      { text: 'How they are related to you', allowed: true },
+      { text: 'e.g. Father, Mother, Brother', allowed: true },
+      { text: 'Required', allowed: true },
+    ],
+  },
+};
+
+/** The hint sheets behind the leading icons of the member's change-password form. */
+export const PASSWORD_CHANGE_HINTS = {
+  current_password: {
+    title: 'HINT FOR CURRENT PASSWORD',
+    points: [
+      { text: 'The password you sign in with now', allowed: true },
+      { text: 'Required, so nobody else can change it', allowed: true },
+    ],
+  },
+  password: PASSWORD_HINT,
+  password_confirmation: {
+    title: 'HINT FOR REPEAT PASSWORD',
+    points: [
+      { text: 'Type the new password once more', allowed: true },
+      { text: 'It must match the new password exactly', allowed: true },
+    ],
+  },
+};

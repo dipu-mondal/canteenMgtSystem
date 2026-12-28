@@ -23,10 +23,12 @@ const LOGO_HINT = {
 /**
  * The tenant's mark at the top of the sidebar, with the two small controls that belong to it:
  * the camera in its lower right corner uploads a new logo on the spot, and the info icon on its
- * left explains what that image may be.
+ * left explains what that image may be. Only the Org Admin changes the logo: for a Manager or a
+ * Member the mark is shown alone, with neither control (the api refuses them too).
  */
 export default function SidebarBrand({ logo, initial, name }) {
-  const { refresh } = useAuth();
+  const { session, refresh } = useAuth();
+  const canChange = session?.user?.role === 'ORG_ADMIN';
   const action = useAction();
   const [help, setHelp] = useState(false);
   const [preview, setPreview] = useState(null);
@@ -60,6 +62,14 @@ export default function SidebarBrand({ logo, initial, name }) {
     await refresh();
     setPreview(null);
   };
+
+  if (!canChange) {
+    return (
+      <div className="tenant-brand">
+        <TenantMark logo={logo} initial={initial} name={name} />
+      </div>
+    );
+  }
 
   return (
     <div className="tenant-brand">

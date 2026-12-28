@@ -1,14 +1,16 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
-import ModuleSwitcher from './ModuleSwitcher';
 import Ribbon from './Ribbon';
 import SidebarBrand from './SidebarBrand';
 import SubscriptionBanner from './SubscriptionBanner';
 import { APP_SLOGAN } from '../lib/branding';
+import { isProfilePending, visibleModules } from '../lib/routing';
+import '../pages/accountSettings.css';
 import {
-  faGear, faChartLine, faUsers, faCreditCard, faBell, faFileText,
-  faUtensils, faHome, faShoppingBasket, faReceipt, faUserShield, faUsersGear, faBasketShopping, faMoneyBillWave
+  faLock, faChartLine, faUsers, faCreditCard, faBell, faFileText,
+  faUtensils, faHome, faShoppingBasket, faReceipt, faUserShield, faUsersGear, faBasketShopping, faMoneyBillWave,
+  faUserTie, faUser
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -25,13 +27,8 @@ const NAV_GROUPS = {
       ],
     },
   ],
+  // Canteen Setup lives in the account menu at the top right (Ribbon), not in the sidebar
   ORG_ADMIN: [
-    {
-      label: 'Canteen',
-      items: [
-        { to: '/admin/setup', label: 'Canteen Setup', icon: faGear },
-      ],
-    },
     {
       label: 'Management',
       items: [
@@ -107,14 +104,34 @@ const NAV_GROUPS = {
   ],
 };
 
-function navGroups(module) {
+/**
+ * The one entry that moves the current Manager between their two modules: on a member page it
+ * opens the manager module, on a manager page it brings them back to the member (user) module.
+ */
+export const MODULE_SWITCH = {
+  MEMBER: { label: 'Module', items: [{ to: '/manager/dashboard', label: 'Manager Module', icon: faUserTie }] },
+  MANAGER: { label: 'Module', items: [{ to: '/member/dashboard', label: 'User Module', icon: faUser }] },
+};
+
+/** Whoever is the canteen's Manager right now holds both modules: the member's and the manager's. */
+export function isManagerNow(session) {
+  const modules = visibleModules(session);
+  return session?.user?.role === 'MANAGER' && modules.includes('MANAGER') && modules.includes('MEMBER');
+}
+
+export function navGroups(module, session) {
+  // the current Manager sees one module at a time, with one entry at the end to the other module
+  if (isManagerNow(session) && MODULE_SWITCH[module]) {
+    return [...NAV_GROUPS[module], MODULE_SWITCH[module]];
+  }
   return NAV_GROUPS[module] ?? [];
 }
 
 export default function Layout({ module, children }) {
   const { session, logout } = useAuth();
   const navigate = useNavigate();
-  const groups = navGroups(module);
+  const groups = navGroups(module, session);
+  const locked = isProfilePending(session);
 
   const handleSignOut = async () => {
     await logout();
@@ -140,7 +157,20 @@ export default function Layout({ module, children }) {
             <div key={groupIndex} className="nav-group">
               <div className="nav-group-label">{group.label}</div>
               <div className="nav-group-items">
-                {group.items.map((item, itemIndex) => (
+                {group.items.map((item, itemIndex) => locked ? (
+                  // Account Settings is not saved yet: the entries show what opens next, but stay shut
+                  <span
+                    key={`${groupIndex}-${itemIndex}`}
+                    className="sidebar-nav-link is-locked"
+                    aria-disabled="true"
+                    title="Save your account settings to open this"
+                  >
+                    <span className="nav-icon">
+                      <FontAwesomeIcon icon={faLock} size="1x" />
+                    </span>
+                    <span className="nav-label">{item.label}</span>
+                  </span>
+                ) : (
                   <NavLink
                     key={`${groupIndex}-${itemIndex}`}
                     to={item.to}

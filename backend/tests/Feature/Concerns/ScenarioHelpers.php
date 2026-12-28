@@ -52,7 +52,8 @@ trait ScenarioHelpers
             'password' => Hash::make('Password@123'),
             'role' => $role,
             'status' => 'ACTIVE',
-            'must_change_credentials' => false,
+            // a ready account has saved Account Settings; tests of that gate pass null here
+            'profile_completed_at' => Carbon::now(),
         ], $overrides));
     }
 

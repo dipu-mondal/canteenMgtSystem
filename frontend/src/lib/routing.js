@@ -1,5 +1,5 @@
 /**
- * BR-23 module isolation, BR-24 single sign-in portal, BR-25 first-login gate and
+ * BR-23 module isolation, BR-24 single sign-in portal, the Account Settings gate and
  * BR-17 / BR-19 subscription phases decide where a signed-in account may go.
  */
 
@@ -24,8 +24,8 @@ export const LINKED_PATHS = {
 };
 
 export const SETUP_PATH = '/admin/setup';
-export const FIRST_LOGIN_PATH = '/first-login-setup';
 export const SUSPENDED_PATH = '/suspended';
+export const ACCOUNT_PATH = '/member/account';
 
 /** The api nests the role under `user`; a payload that carries it at the top still reads. */
 export function roleOf(session) {
@@ -34,16 +34,16 @@ export function roleOf(session) {
 
 /**
  * BR-24 / BRD 2.3: one portal, and every account lands where its state says.
- * The api answers with that path as `dashboard` (first sign-in, then the setup gate, then a
- * locked subscription, then the role's module), and it is followed when it comes; the checks
+ * The api answers with that path as `dashboard` (the setup gate, then a locked subscription,
+ * then Account Settings, then the role's module), and it is followed when it comes; the checks
  * below are the same gates for a payload that does not carry it.
  */
 export function landingPath(session) {
   if (!session) return '/login';
   if (typeof session.dashboard === 'string' && session.dashboard !== '') return session.dashboard;
   if (session.subscription?.login_blocked) return SUSPENDED_PATH;
-  if (session.must_change_credentials) return FIRST_LOGIN_PATH;
   if (roleOf(session) === 'ORG_ADMIN' && !session.setup_completed) return SETUP_PATH;
+  if (isProfilePending(session)) return ACCOUNT_PATH;
 
   const [first] = session.allowed_modules ?? [];
   return MODULE_PATHS[first] ?? '/login';
@@ -53,7 +53,6 @@ export function landingPath(session) {
 export function canVisit(session, module) {
   if (!session) return false;
   if (session.subscription?.login_blocked) return false;
-  if (session.must_change_credentials) return false;
   return (session.allowed_modules ?? []).includes(module);
 }
 
@@ -69,7 +68,21 @@ export function isReportLocked(session) {
 
 /** BR-01: the organization module stays closed until the mandatory setup is saved. */
 export function isSetupPending(session) {
-  return roleOf(session) === 'ORG_ADMIN' && !session.setup_completed && !session?.must_change_credentials;
+  return roleOf(session) === 'ORG_ADMIN' && !session.setup_completed;
+}
+
+/** A Member or a Manager also dines, so they keep a personal profile. */
+export function isDiningMember(session) {
+  const role = roleOf(session);
+  return role === 'MEMBER' || role === 'MANAGER';
+}
+
+/**
+ * Account Settings: a dining member opens nothing else until their profile is saved once. Only an
+ * explicit `false` from the api closes the menus, so an older payload without the flag still reads.
+ */
+export function isProfilePending(session) {
+  return isDiningMember(session) && session?.profile_completed === false;
 }
 
 export function subscriptionNotice(session) {

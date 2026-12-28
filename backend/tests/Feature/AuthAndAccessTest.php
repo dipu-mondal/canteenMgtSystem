@@ -53,88 +53,57 @@ class AuthAndAccessTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_temporary_credentials_lock_every_module_until_both_are_replaced(): void
+    public function test_a_new_member_signs_in_with_the_handed_over_login_and_lands_on_account_settings(): void
     {
         $ctx = $this->makeLiveCanteen();
 
-        // Real token auth, not a faked sanctum user, so the temp token is what drives the request.
+        // Real token auth, not a faked sanctum user, so the member token is what drives the request.
         $adminToken = $this->postJson('/api/auth/login', [
             'login_id' => $ctx['admin']->login_id,
             'password' => 'Password@123',
         ])->assertOk()->json('token');
 
-        $created = $this->withToken($adminToken)->postJson('/api/admin/users', ['name' => 'Temp Member', 'role' => 'MEMBER'])
+        $created = $this->withToken($adminToken)->postJson('/api/admin/users', ['name' => 'New Member', 'role' => 'MEMBER'])
             ->assertStatus(201);
 
-        $tempLogin = $created->json('temporary_credentials.login_id');
-        $tempPassword = $created->json('temporary_credentials.password');
+        $loginId = $created->json('temporary_credentials.login_id');
+        $password = $created->json('temporary_credentials.password');
 
-        $this->assertNotEmpty($tempLogin);
-        $this->assertNotEmpty($tempPassword);
-        $this->assertTrue($created->json('user.must_change_credentials'));
+        $this->assertNotEmpty($loginId);
+        $this->assertNotEmpty($password);
+        $this->assertArrayNotHasKey('must_change_credentials', $created->json('user'), 'There is no forced login change any more.');
 
-        $login = $this->postJson('/api/auth/login', ['login_id' => $tempLogin, 'password' => $tempPassword])
+        $login = $this->postJson('/api/auth/login', ['login_id' => $loginId, 'password' => $password])
             ->assertOk();
 
-        $this->assertTrue($login->json('must_change_credentials'));
-        $this->assertSame([], $login->json('allowed_modules'));
-        $this->assertSame('/first-login-setup', $login->json('dashboard'));
-
-        // BR-25: every module API stays locked while the temporary credentials are in use.
-        $this->authAs($login->json('token'))->getJson('/api/member/ledger')->assertStatus(403);
+        // no forced login change: the modules are the role's own, and Account Settings comes first
+        $this->assertArrayNotHasKey('must_change_credentials', $login->json());
+        $this->assertSame(['MEMBER'], $login->json('allowed_modules'));
+        $this->assertSame('/member/account', $login->json('dashboard'));
         $this->authAs($login->json('token'))->getJson('/api/member/session')->assertStatus(403);
-
-        // A weak password is refused.
-        $this->authAs($login->json('token'))->postJson('/api/auth/complete-first-login', [
-            'login_id' => 'freshmember',
-            'password' => 'short',
-        ])->assertStatus(422);
-
-        $reset = $this->authAs($login->json('token'))->postJson('/api/auth/complete-first-login', [
-            'login_id' => 'freshmember',
-            'password' => 'Brand@New123',
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->authAs($login->json('token'))->post('/api/member/photo', [
+            'photo' => \Illuminate\Http\UploadedFile::fake()->image('me.jpg', 200, 200),
+        ], ['Accept' => 'application/json'])->assertOk();
+        $this->authAs($login->json('token'))->putJson('/api/member/profile', [
+            'phone' => '+8801711111111',
+            'date_of_birth' => '1998-05-14',
+            'blood_group' => 'O+',
+            'emergency_contact_name' => 'Karim Uddin',
+            'emergency_contact_phone' => '+8801722222222',
+            'emergency_contact_relation' => 'Brother',
         ])->assertOk();
-
-        $this->assertFalse($reset->json('must_change_credentials'));
-        $this->assertSame(['MEMBER'], $reset->json('allowed_modules'));
-
-        // The reset never touches the acting account of somebody else.
-        $this->assertSame($ctx['admin']->login_id, $ctx['admin']->fresh()->login_id);
 
         // The existing token stays valid, so the client simply reloads its modules.
         $this->authAs($login->json('token'))->getJson('/api/member/session')->assertOk();
 
-        // The temporary password no longer works, the new login id does.
-        $this->postJson('/api/auth/login', ['login_id' => $tempLogin, 'password' => $tempPassword])
-            ->assertStatus(422);
-        $this->postJson('/api/auth/login', ['login_id' => 'freshmember', 'password' => 'Brand@New123'])
-            ->assertOk();
+        // the handed-over pair keeps working: nothing asked the member to replace it
+        $this->postJson('/api/auth/login', ['login_id' => $loginId, 'password' => $password])
+            ->assertOk()
+            ->assertJsonPath('dashboard', '/member/dashboard');
     }
 
-    public function test_first_login_reset_refuses_a_login_id_already_in_use(): void
-    {
-        $ctx = $this->makeLiveCanteen();
-
-        $adminToken = $this->postJson('/api/auth/login', [
-            'login_id' => $ctx['admin']->login_id,
-            'password' => 'Password@123',
-        ])->assertOk()->json('token');
-
-        $created = $this->withToken($adminToken)->postJson('/api/admin/users', ['name' => 'Temp Member', 'role' => 'MEMBER'])
-            ->assertStatus(201);
-
-        $login = $this->postJson('/api/auth/login', [
-            'login_id' => $created->json('temporary_credentials.login_id'),
-            'password' => $created->json('temporary_credentials.password'),
-        ])->assertOk();
-
-        $this->authAs($login->json('token'))->postJson('/api/auth/complete-first-login', [
-            'login_id' => $ctx['member']->login_id,
-            'password' => 'Brand@New123',
-        ])->assertStatus(422);
-    }
-
-    public function test_the_reset_endpoint_only_works_for_an_account_with_pending_credentials(): void
+    public function test_the_first_login_reset_endpoint_is_gone(): void
     {
         $ctx = $this->makeLiveCanteen();
         $this->actingAsUser($ctx['member']);
@@ -142,10 +111,9 @@ class AuthAndAccessTest extends TestCase
         $this->postJson('/api/auth/complete-first-login', [
             'login_id' => 'hijacked_login',
             'password' => 'Brand@New123',
-        ])->assertStatus(403);
+        ])->assertNotFound();
 
         $this->assertSame($ctx['member']->login_id, $ctx['member']->fresh()->login_id);
-        $this->assertFalse($ctx['member']->fresh()->must_change_credentials);
     }
 
     public function test_the_admin_module_is_gated_by_the_mandatory_setup(): void

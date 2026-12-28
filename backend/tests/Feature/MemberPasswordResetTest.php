@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Tests\Feature\Concerns\ScenarioHelpers;
 use Tests\TestCase;
 
@@ -33,7 +34,7 @@ class MemberPasswordResetTest extends TestCase
             'The handed over password is not the stored one.'
         );
         $this->assertNotSame($handed['password'], $row->password, 'The password is stored in the clear.');
-        $this->assertTrue($row->must_change_credentials, 'BR-25: the account was not asked to replace the password.');
+        $this->assertFalse(Schema::hasColumn('users', 'must_change_credentials'), 'There is no forced login change any more.');
 
         $listed = collect(
             $this->actingAsUser($admin)->getJson('/api/admin/users')->assertOk()->json('users')
@@ -78,7 +79,6 @@ class MemberPasswordResetTest extends TestCase
 
         // nothing else on the roster moved
         $this->assertSame($otherHash, $ctx['other']->fresh()->password, 'Another account was reset.');
-        $this->assertFalse($ctx['other']->fresh()->must_change_credentials);
         $this->assertSame(
             1,
             SessionMember::query()->where('session_id', $ctx['session']->id)->where('user_id', $member->id)->count(),
@@ -151,7 +151,6 @@ class MemberPasswordResetTest extends TestCase
         $this->postJson("/api/admin/users/{$stranger->id}/reset-password")->assertStatus(404);
 
         $this->assertSame($strangerHash, $stranger->fresh()->password, 'Another canteen account was reset.');
-        $this->assertFalse($stranger->fresh()->must_change_credentials);
     }
 
     public function test_a_manager_and_a_member_cannot_reset_a_password(): void

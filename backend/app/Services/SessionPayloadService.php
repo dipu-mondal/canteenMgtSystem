@@ -17,7 +17,6 @@ class SessionPayloadService
     public function for(User $user): array
     {
         $canteen = $user->canteen;
-        $mustReset = (bool) $user->must_change_credentials;
 
         return [
             'user' => [
@@ -32,10 +31,11 @@ class SessionPayloadService
                 'canteen_slogan' => $canteen?->slogan,
                 'canteen_logo' => $canteen?->logoUrl(),
                 'canteen_initial' => $canteen?->initial(),
+                'photo' => $user->photoUrl(),
             ],
-            'must_change_credentials' => $mustReset,
-            // BR-25: modules stay locked until the temporary credentials are replaced.
-            'allowed_modules' => $mustReset ? [] : $user->role->modules(),
+            // Account Settings: a Member or Manager opens nothing else until the profile is saved
+            'profile_completed' => ! $user->needsProfile(),
+            'allowed_modules' => $user->role->modules(),
             'setup_completed' => $canteen?->setup_completed ?? true,
             'dashboard' => $this->dashboardPath($user),
             'subscription' => $this->subscription($user, $canteen),
@@ -44,16 +44,16 @@ class SessionPayloadService
 
     public function dashboardPath(User $user): string
     {
-        if ($user->must_change_credentials) {
-            return '/first-login-setup';
-        }
-
         if ($user->isOrgAdmin() && ! ($user->canteen?->setup_completed ?? true)) {
             return '/admin/setup';
         }
 
         if ($user->canteen !== null && $this->lifecycle->isLockedOut($user->canteen)) {
             return '/suspended';
+        }
+
+        if ($user->needsProfile()) {
+            return '/member/account';
         }
 
         return $user->role->dashboardPath();

@@ -130,8 +130,10 @@ describe('the name beside the account mark in the ribbon', () => {
     // the greeting names the signed-in user too, never the canteen
     expect(container.querySelector('.ribbon-greeting').textContent).toContain('Rifat Hasan');
     expect(container.querySelector('.ribbon-greeting').textContent).not.toContain(CANTEEN);
-    // and the account mark is still the canteen's, not the person's
-    expect(container.querySelector('.ribbon-account-btn .tenant-logo')).not.toBeNull();
+    // a member is a person: the account mark is their own photo (their initial until there is one)
+    const mark = container.querySelector('.ribbon-account-btn .tenant-logo');
+    expect(mark).not.toBeNull();
+    expect(mark.getAttribute('aria-label')).toBe('Rifat Hasan photo');
   });
 
   it('prints a manager their own name too', async () => {
@@ -149,6 +151,25 @@ describe('the name beside the account mark in the ribbon', () => {
 
     expect(NAME_OF(container), 'the person is never named here').not.toContain('Rupa Khatun');
     expect(NAME_OF(container), 'the canteen is not named here either').not.toBe(CANTEEN);
+
+    // the Org Admin is the canteen itself: both marks are the canteen logo
+    for (const mark of container.querySelectorAll('.ribbon-id .tenant-logo, .ribbon-account-btn .tenant-logo')) {
+      expect(mark.getAttribute('aria-label') ?? mark.getAttribute('alt')).toBe(`${CANTEEN} logo`);
+      expect(mark.classList.contains('tenant-logo--photo'), 'the canteen logo keeps its own look').toBe(false);
+    }
+  });
+
+  it('shows a member\'s own photo beside the page name and in the account capsule', async () => {
+    const container = renderRibbon({ name: 'Rifat Hasan', role: 'MEMBER', photo: '/storage/member-photos/3/rifat.jpg' });
+
+    await waitFor(() => expect(NAME_OF(container)).toBe('Rifat Hasan'));
+    const marks = [...container.querySelectorAll('.ribbon-id img.tenant-logo, .ribbon-account-btn img.tenant-logo')];
+    expect(marks, 'both pictures are the photo').toHaveLength(2);
+    for (const mark of marks) {
+      expect(mark.getAttribute('src')).toBe('/storage/member-photos/3/rifat.jpg');
+      expect(mark.getAttribute('alt')).toBe('Rifat Hasan photo');
+      expect(mark.classList.contains('tenant-logo--photo'), 'the photo wears the thin circle').toBe(true);
+    }
   });
 });
 

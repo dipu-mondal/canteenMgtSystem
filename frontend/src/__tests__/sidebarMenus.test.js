@@ -28,7 +28,8 @@ describe('the sidebar menus', () => {
       expect(words.every((word) => /^[A-Z]/.test(word)), `"${label}" starts every word with a capital`).toBe(true);
     }
     const labels = all.map((entry) => entry.label);
-    expect(labels).toContain('Canteen Setup');
+    expect(labels, 'Canteen Setup moved to the account menu').not.toContain('Canteen Setup');
+    expect(source('src/components/Ribbon.jsx'), 'the account menu opens Canteen Setup').toContain("navigate('/admin/setup')");
     expect(labels, 'the Monthly Sessions page is gone').not.toContain('Monthly Sessions');
     expect(labels).toContain('Role Delegation');
     expect(labels).toContain('Pop-Ups');

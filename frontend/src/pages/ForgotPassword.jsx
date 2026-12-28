@@ -4,8 +4,7 @@ import BrandMark from '../components/BrandMark';
 import { LINKED_PATHS } from '../lib/routing';
 
 /**
- * BR-25: there is no self-service email reset. The Organization Admin reissues a
- * temporary pair, which must be replaced at the next sign-in.
+ * There is no self-service email reset. The Organization Admin issues a new password.
  */
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -20,12 +19,7 @@ export default function ForgotPassword() {
         </div>
 
         <p className="muted">
-          There is no password email. Ask your Organization Admin to issue a new temporary login id and password for your
-          account.
-        </p>
-        <p className="muted">
-          The temporary pair works once: at the next sign-in the portal forces you to choose your own login id and a
-          strong password before any module opens.
+          There is no password email. Ask your Organization Admin to issue a new password for your account.
         </p>
 
         <div className="auth-actions">

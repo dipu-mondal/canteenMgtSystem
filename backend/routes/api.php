@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\FixedCostController;
 use App\Http\Controllers\Api\ManagerOpsController;
 use App\Http\Controllers\Api\ManagerStaffController;
 use App\Http\Controllers\Api\MemberModuleController;
+use App\Http\Controllers\Api\MemberProfileController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SessionController;
@@ -28,10 +29,18 @@ Route::post('auth/register-canteen', [AuthController::class, 'registerCanteen'])
 Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
-    Route::post('auth/complete-first-login', [AuthController::class, 'completeFirstLogin']);
 
-    // BR-25 (credentials) + BR-17/BT-20 (tenant access) gate every module route.
-    Route::middleware(['tenant', 'credentials'])->group(function () {
+    // Account Settings: the one page a dining member reaches before the profile is saved.
+    Route::prefix('member')->middleware(['tenant', 'role:MANAGER,MEMBER'])->group(function () {
+        Route::get('profile', [MemberProfileController::class, 'show']);
+        Route::put('profile', [MemberProfileController::class, 'update']);
+        Route::post('photo', [MemberProfileController::class, 'uploadPhoto']);
+        Route::put('password', [MemberProfileController::class, 'changePassword']);
+    });
+
+    // BR-17/BT-20 (tenant access) gates every module route, and a Member or Manager whose
+    // profile was never saved reaches none of them (Account Settings).
+    Route::middleware(['tenant', 'profile'])->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index']);
 
         Route::get('notices', [NoticeController::class, 'index']);

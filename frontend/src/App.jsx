@@ -5,7 +5,6 @@ import { AuthProvider, useAuth } from './auth/AuthContext';
 import Layout from './components/Layout';
 import PendingOverlay from './components/PendingOverlay';
 import Login from './pages/Login';
-import FirstLoginSetup from './pages/FirstLoginSetup';
 import Suspended from './pages/Suspended';
 import CreateCanteen from './pages/CreateCanteen';
 import DesignLab from './pages/DesignLab';
@@ -29,6 +28,7 @@ import Deposits from './pages/Deposits';
 import FixedCosts from './pages/FixedCosts';
 import StaffSalary from './pages/StaffSalary';
 import MemberDashboard from './pages/MemberDashboard';
+import AccountSettings from './pages/AccountSettings';
 import Bookings from './pages/Bookings';
 import Ledger from './pages/Ledger';
 import MemberDeposits from './pages/MemberDeposits';
@@ -51,7 +51,8 @@ function ReportsShell() {
   if (loading) return <PendingOverlay label="Please wait." message="Loading your workspace." />;
   if (!session) return <Navigate to="/login" replace />;
 
-  const module = session.role === 'MANAGER' ? 'MANAGER' : 'ORG_ADMIN';
+  // the role sits on the user; a Manager on Reports keeps their own menu, not the Org Admin's
+  const module = session.user?.role === 'MANAGER' ? 'MANAGER' : 'ORG_ADMIN';
 
   return (
     <Layout module={module}>
@@ -79,14 +80,6 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/design-lab" element={<DesignLab />} />
           <Route path="/suspended" element={<Suspended />} />
-          <Route
-            path="/first-login-setup"
-            element={
-              <ProtectedRoute>
-                <FirstLoginSetup />
-              </ProtectedRoute>
-            }
-          />
 
           <Route
             path="/admin/setup"
@@ -114,6 +107,7 @@ export default function App() {
           <Route path="/manager/staff" element={<Module module="MANAGER"><StaffSalary /></Module>} />
           <Route path="/manager/notices" element={<Module module="MANAGER"><Notices kind="canteen" /></Module>} />
 
+          <Route path="/member/account" element={<Module module="MEMBER"><AccountSettings /></Module>} />
           <Route path="/member/dashboard" element={<Module module="MEMBER"><MemberDashboard /></Module>} />
           <Route path="/member/bookings" element={<Module module="MEMBER"><Bookings /></Module>} />
           <Route path="/member/ledger" element={<Module module="MEMBER"><Ledger /></Module>} />

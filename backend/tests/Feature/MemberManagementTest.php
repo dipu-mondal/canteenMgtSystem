@@ -75,8 +75,8 @@ class MemberManagementTest extends TestCase
         $this->assertSame('ruma.akter@test.local', $member->email);
         $this->assertSame('+8801711111111', $member->phone);
 
-        // BR-25: the account is born with a temporary password and is locked until it is replaced.
-        $this->assertTrue($member->must_change_credentials);
+        // the account is born with a handed-over password and meets Account Settings first.
+        $this->assertTrue($member->needsProfile());
         $this->assertNotEmpty($created->json('temporary_credentials.login_id'));
         $this->assertNotEmpty($created->json('temporary_credentials.password'));
         $this->assertNotSame(
@@ -137,7 +137,7 @@ class MemberManagementTest extends TestCase
         $member = User::query()->findOrFail($created->json('user.id'));
         $this->assertSame('Single Name', $member->name);
         $this->assertNull($member->first_name);
-        $this->assertTrue($member->must_change_credentials);
+        $this->assertTrue($member->needsProfile());
 
         $this->assertRosterAgrees($ctx['admin']);
     }

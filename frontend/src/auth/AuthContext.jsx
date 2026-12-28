@@ -48,16 +48,6 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  const completeFirstLogin = useCallback(async (loginId, password) => {
-    const data = await api('/auth/complete-first-login', {
-      method: 'POST',
-      body: { login_id: loginId, password },
-    });
-    rememberBrand(data);
-    setSession(data);
-    return data;
-  }, []);
-
   const logout = useCallback(async () => {
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -75,8 +65,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, loading, login, logout, refresh, completeFirstLogin, registerCanteen }),
-    [session, loading, login, logout, refresh, completeFirstLogin, registerCanteen],
+    () => ({ session, loading, login, logout, refresh, registerCanteen }),
+    [session, loading, login, logout, refresh, registerCanteen],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

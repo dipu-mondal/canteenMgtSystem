@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  FIRST_LOGIN_PATH,
+  ACCOUNT_PATH,
   SETUP_PATH,
   SUSPENDED_PATH,
   canVisit,
@@ -13,7 +13,6 @@ import {
 
 const base = {
   role: 'MEMBER',
-  must_change_credentials: false,
   setup_completed: true,
   allowed_modules: ['MEMBER'],
   subscription: { login_blocked: false, reports_blocked: false, subscription_status: 'FREE_WINDOW' },
@@ -32,9 +31,11 @@ describe('BR-24 single sign-in portal routing', () => {
     expect(landingPath({ ...base, role: 'ORG_ADMIN', allowed_modules: ['ORG_ADMIN'], setup_completed: false })).toBe(SETUP_PATH);
   });
 
-  it('sends temp credentials to the first-login reset before anything else', () => {
-    expect(landingPath({ ...base, must_change_credentials: true, allowed_modules: [] })).toBe(FIRST_LOGIN_PATH);
-    expect(landingPath({ ...base, role: 'ORG_ADMIN', allowed_modules: [], must_change_credentials: true, setup_completed: false })).toBe(FIRST_LOGIN_PATH);
+  it('sends a member or manager with no saved profile to Account Settings, with no first-login reset', () => {
+    expect(landingPath({ ...base, profile_completed: false })).toBe(ACCOUNT_PATH);
+    expect(landingPath({ ...base, role: 'MANAGER', allowed_modules: ['MANAGER', 'MEMBER'], profile_completed: false })).toBe(ACCOUNT_PATH);
+    // the old flag no longer holds anyone back
+    expect(landingPath({ ...base, must_change_credentials: true })).toBe('/member/dashboard');
   });
 
   it('sends a suspended tenant to the suspension notice', () => {
@@ -58,8 +59,7 @@ describe('BR-23 module isolation', () => {
     expect(canVisit(base, 'MANAGER')).toBe(false);
   });
 
-  it('locks every module while credentials are temporary or the tenant is suspended', () => {
-    expect(canVisit({ ...base, must_change_credentials: true }, 'MEMBER')).toBe(false);
+  it('locks every module while the tenant is suspended', () => {
     expect(canVisit({ ...base, subscription: { ...base.subscription, login_blocked: true } }, 'MEMBER')).toBe(false);
     expect(canVisit(null, 'MEMBER')).toBe(false);
   });

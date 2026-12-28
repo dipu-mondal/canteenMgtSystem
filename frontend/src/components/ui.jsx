@@ -73,7 +73,7 @@ export function Table({ head, children, empty, className }) {
   );
 }
 
-/** BR-25: the temporary credentials are shown once, right after creation. */
+/** The handed-over login id and password are shown once, right after creation. */
 export function TemporaryCredentials({ credentials }) {
   const [copied, setCopied] = useState(false);
   if (!credentials) return null;
@@ -89,10 +89,9 @@ export function TemporaryCredentials({ credentials }) {
 
   return (
     <div className="note warning">
-      <strong>Temporary credentials — hand these over now, they are shown once.</strong>
+      <strong>Login details — hand these over now, they are shown once.</strong>
       <div className="mono">login id: {credentials.login_id}</div>
       <div className="mono">password: {credentials.password}</div>
-      <p className="muted">The account must replace both on its first sign-in.</p>
       <button type="button" className="ghost" onClick={copy}>
         {copied ? 'Copied' : 'Copy'}
       </button>

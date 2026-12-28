@@ -117,8 +117,8 @@ class MemberCredentialsTest extends TestCase
         $this->assertTrue(Hash::check('Nadia@1234', $member->password), 'The typed password was not stored hashed.');
         $this->assertNotSame('Nadia@1234', $member->password, 'The password is stored in the clear.');
 
-        // BR-25: the handed over password still has to be replaced on first login
-        $this->assertTrue($member->must_change_credentials);
+        // the handed over pair is the member's to keep; Account Settings is what meets them first
+        $this->assertTrue($member->needsProfile());
 
         // a disabled account stays off the open session roster
         $this->assertSame(

@@ -80,8 +80,8 @@ class RegisterCanteenTest extends TestCase
         $this->assertFalse($response->json('setup_completed'));
         $this->assertSame('/admin/setup', $response->json('dashboard'));
 
-        // the admin chose their own credentials here, so BR-25 owes no temporary reset
-        $this->assertFalse($response->json('must_change_credentials'));
+        // there is no forced login change for anyone any more
+        $this->assertArrayNotHasKey('must_change_credentials', $response->json());
 
         $canteen = Canteen::query()->where('name', 'Green Leaf Canteen')->firstOrFail();
         $this->assertFalse($canteen->setup_completed);

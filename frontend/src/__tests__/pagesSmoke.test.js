@@ -16,7 +16,6 @@ import Canteens from '../pages/Canteens';
 import CreateCanteen from '../pages/CreateCanteen';
 import Deposits from '../pages/Deposits';
 import DesignLab from '../pages/DesignLab';
-import FirstLoginSetup from '../pages/FirstLoginSetup';
 import FixedCosts from '../pages/FixedCosts';
 import Ledger from '../pages/Ledger';
 import Login from '../pages/Login';
@@ -64,7 +63,6 @@ describe('every page mounts', () => {
   const PAGES = [
     ['Login', Login, '/login'],
     ['CreateCanteen', CreateCanteen, '/create-canteen'],
-    ['FirstLoginSetup', FirstLoginSetup, '/first-login-setup'],
     ['DesignLab', DesignLab, '/design-lab'],
     ['AdminDashboard', AdminDashboard, '/admin/dashboard'],
     ['AdminSetup', AdminSetup, '/admin/setup'],

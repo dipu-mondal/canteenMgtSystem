@@ -13,7 +13,6 @@ import { AuthProvider } from '../auth/AuthContext';
 import Login from '../pages/Login';
 import CreateCanteen from '../pages/CreateCanteen';
 import ForgotPassword from '../pages/ForgotPassword';
-import FirstLoginSetup from '../pages/FirstLoginSetup';
 import Suspended from '../pages/Suspended';
 
 const cssPath = ['src/index.css', 'frontend/src/index.css'].map((path) => resolve(process.cwd(), path)).find(existsSync);
@@ -34,7 +33,7 @@ function maxWidth(selector) {
 }
 
 /** The page source of every auth card, so the wide modifier can be traced to one page. */
-const AUTH_PAGES = ['Login', 'CreateCanteen', 'ForgotPassword', 'FirstLoginSetup', 'Suspended'];
+const AUTH_PAGES = ['Login', 'CreateCanteen', 'ForgotPassword', 'Suspended'];
 
 function pageSource(name) {
   const path = ['src/pages', 'frontend/src/pages'].map((dir) => resolve(process.cwd(), dir, `${name}.jsx`)).find(existsSync);
@@ -124,7 +123,7 @@ describe('auth card widths', () => {
   });
 
   it('keeps the other secondary pages on the 400px sheet', () => {
-    for (const Page of [ForgotPassword, FirstLoginSetup, Suspended]) {
+    for (const Page of [ForgotPassword, Suspended]) {
       renderPage(Page);
       const card = document.querySelector('.auth-card');
       expect(card, `${Page.name} renders the shared card`).not.toBeNull();

@@ -19,9 +19,17 @@ export const RESULT_MESSAGES = {
     success: 'You are signed in. Taking you to your module.',
     failure: 'Sign in failed. Check your login id and password.',
   },
-  firstLoginSetup: {
-    success: 'Your new credentials are saved. Sign in again with them.',
-    failure: 'Your credentials could not be saved. Please try again.',
+  accountSettings: {
+    success: 'Your account settings are saved.',
+    failure: 'Your account settings could not be saved. Please try again.',
+  },
+  passwordChange: {
+    success: 'Your password is changed. Sign in with it next time.',
+    failure: 'Your password could not be changed. Please try again.',
+  },
+  memberPhoto: {
+    success: 'Your photo is saved.',
+    failure: 'Your photo could not be uploaded. Please try again.',
   },
   generalSetup: {
     success: 'Your canteen setup is saved.',

@@ -3,11 +3,10 @@
 namespace App\Services;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-/** BR-25: temporary credentials + the mandatory first-login reset. */
+/** Generated login ids and passwords, and the policy every login id and password obeys. */
 class CredentialService
 {
     /** the login id shape the hint sheet lists: 4 to 60, letters/numbers/dot/underscore/dash; no email */
@@ -25,8 +24,8 @@ class CredentialService
     }
 
     /**
-     * A temporary password has to pass the same policy the sign-in door keeps (see passwordProblems),
-     * otherwise the member could not use it to reach the first-login reset.
+     * A generated password has to pass the same policy the sign-in door keeps (see passwordProblems),
+     * otherwise the member could not sign in with it.
      */
     public function generatePassword(): string
     {
@@ -102,52 +101,6 @@ class CredentialService
         }
 
         return $problems;
-    }
-
-    /** BR-25 step 3/4: replace both the login id and the password, unlock modules. */
-    public function completeFirstLogin(User $user, string $loginId, string $password): User
-    {
-        $loginId = trim($loginId);
-
-        $errors = [];
-
-        // the sheet the page prints is the same one the pick has to obey: no email, no space
-        foreach ($this->loginIdProblems($loginId) as $problem) {
-            $errors['login_id'][] = $problem;
-        }
-
-        if (Str::lower($loginId) === Str::lower((string) $user->login_id)) {
-            $errors['login_id'][] = 'The new login ID must be different from the temporary one.';
-        }
-
-        $taken = User::query()
-            ->where('login_id', $loginId)
-            ->whereKeyNot($user->id)
-            ->exists();
-
-        if ($taken) {
-            $errors['login_id'][] = 'That login ID is already taken.';
-        }
-
-        foreach ($this->passwordProblems($password) as $problem) {
-            $errors['password'][] = $problem;
-        }
-
-        if (Hash::check($password, (string) $user->password)) {
-            $errors['password'][] = 'The new password must be different from the temporary one.';
-        }
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
-
-        $user->forceFill([
-            'login_id' => $loginId,
-            'password' => $password,
-            'must_change_credentials' => false,
-        ])->save();
-
-        return $user->refresh();
     }
 
     /** @return array<int, string> */

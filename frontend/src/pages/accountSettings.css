@@ -1,0 +1,29 @@
+/* Account Settings (member): kept apart from index.css, which is locked. Every field box, grid,
+   hint icon, photo control and button here is the app's own; this file only adds the error mark,
+   the submit cell and the locked menus. */
+
+/* the photo sits over the form the way the canteen logo sits over the sidebar */
+.member-photo { margin: 0 0 10px; }
+/* a member's photo sits in a circle with a very thin edge, so a light photo still reads as a
+   round mark: on Account Settings, beside the page name in the ribbon and in the account capsule */
+.member-photo .tenant-logo,
+.tenant-logo.tenant-logo--photo { box-sizing: border-box; border: 1px solid var(--auth-line); }
+/* the photo is required: missing on a save, its circle takes the same red edge as a wrong box */
+.member-photo--error .tenant-logo { box-shadow: 0 0 0 2px var(--auth-error); background: #fdf4f4; }
+
+/* wrong data: the same pale red plate and red edge the sign-in form wears. Written strong enough
+   to win over the green wash a filled box takes once the cursor leaves it. */
+.account-form.form .field .field-wrap > input[aria-invalid='true'],
+.account-form.form .field .field-wrap > select[aria-invalid='true'] {
+  --field-plate: #fdf4f4;
+  border-color: var(--auth-error);
+}
+
+/* Save takes the cell after the last field: one column when that cell closes a row (3rd, 6th,
+   9th, 12th...), the whole row anywhere else (see lib/formGrid.js) */
+.form-submit { display: flex; align-items: flex-end; }
+.form-submit--full { grid-column: 1 / -1; }
+
+/* while the profile is unsaved the other sidebar entries show, but locked */
+.sidebar-nav-link.is-locked { opacity: 0.45; cursor: not-allowed; }
+.sidebar-nav-link.is-locked:hover { background: transparent; }

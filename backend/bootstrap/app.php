@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Middleware\CheckSubscriptionAccess;
-use App\Http\Middleware\EnsureCredentialsUpdated;
+use App\Http\Middleware\EnsureProfileCompleted;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSetupCompleted;
 use App\Http\Middleware\EnsureTenantAccess;
@@ -23,10 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'tenant' => EnsureTenantAccess::class,
-            'credentials' => EnsureCredentialsUpdated::class,
             'setup' => EnsureSetupCompleted::class,
             'subscription' => CheckSubscriptionAccess::class,
             'role-term' => ExpireRoleTerms::class,
+            'profile' => EnsureProfileCompleted::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {

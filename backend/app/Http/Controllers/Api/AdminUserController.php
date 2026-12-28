@@ -61,7 +61,6 @@ class AdminUserController extends ApiController
                 'scheduled_role_ends_on' => $u->scheduled_role_ends_on?->toDateString(),
                 'deactivated_on' => $u->deactivated_on?->toDateString(),
                 'status' => $u->status,
-                'must_change_credentials' => $u->must_change_credentials,
                 'phone' => $u->phone,
                 'email' => $u->email,
                 'nid' => $u->nid,
@@ -155,7 +154,6 @@ class AdminUserController extends ApiController
                 'role_ends_on' => null,
                 'status' => $status,
                 'deactivated_on' => $status === 'INACTIVE' ? Carbon::today() : null,
-                'must_change_credentials' => true,
             ]);
 
             // BR-02: one Manager to a roster — handing the role to the new account takes it away
@@ -192,10 +190,9 @@ class AdminUserController extends ApiController
                 'role' => $user->role->value,
                 'login_id' => $user->login_id,
                 'status' => $user->status,
-                'must_change_credentials' => true,
             ],
             'temporary_credentials' => ['login_id' => $loginId, 'password' => $password],
-            'message' => 'Share these temporary credentials once. They must be replaced on first login.',
+            'message' => 'Share this login id and password with the member once.',
             'session' => $session === null ? null : ['id' => $session->id, 'month_year' => $session->month_year],
         ], 201);
     }
@@ -329,14 +326,12 @@ class AdminUserController extends ApiController
             'first_name' => $user->first_name,
             'last_name' => $user->last_name,
             'login_id' => $user->login_id,
-            'must_change_credentials' => $user->must_change_credentials,
         ];
     }
 
     /**
      * BR-25: a roster account that lost its password gets a fresh temporary one from the Org
-     * Admin. The login id stays as it is, the new password is handed over once and has to be
-     * replaced at the next sign-in.
+     * Admin. The login id stays as it is and the new password is handed over once.
      */
     public function resetPassword(Request $request, User $user): JsonResponse
     {
@@ -349,7 +344,7 @@ class AdminUserController extends ApiController
         }
 
         $password = $this->credentials->generatePassword();
-        $user->forceFill(['password' => $password, 'must_change_credentials' => true])->save();
+        $user->forceFill(['password' => $password])->save();
 
         return response()->json([
             'user' => [
@@ -358,10 +353,9 @@ class AdminUserController extends ApiController
                 'login_id' => $user->login_id,
                 'role' => $user->role->value,
                 'status' => $user->status,
-                'must_change_credentials' => true,
             ],
             'temporary_credentials' => ['login_id' => $user->login_id, 'password' => $password],
-            'message' => 'Share the new temporary password once. It must be replaced on first login.',
+            'message' => 'Share the new password with the member once.',
         ]);
     }
 

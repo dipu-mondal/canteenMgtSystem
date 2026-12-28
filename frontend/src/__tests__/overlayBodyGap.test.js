@@ -3,8 +3,7 @@
 // a wait — holds its body in the one shared column, and that column steps 3px between its
 // children (written as row-gap, the vertical step of a column, so the rule carries no `gap`
 // shorthand). And no pending sheet tells the waiting user their "credentials" are being checked or
-// saved: the sign-in sheet names the two boxes the user just filled, and the sheet a temporary
-// user sees after signing in names the pair they are choosing. Every test ends with the one
+// saved: the sign-in sheet names the two boxes the user just filled. Every test ends with the one
 // checker, which reads the stylesheet and the whole client for a pending line that still says it.
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -19,7 +18,6 @@ import GeneralMessageOverlay from '../components/GeneralMessageOverlay';
 import PendingOverlay from '../components/PendingOverlay';
 import ResultOverlay from '../components/ResultOverlay';
 import { LOGIN_ID_HINT } from '../lib/hintSheets';
-import FirstLoginSetup from '../pages/FirstLoginSetup';
 import Login from '../pages/Login';
 
 const CSS = readFileSync(resolve(process.cwd(), 'src', 'index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -169,68 +167,4 @@ describe('what a pending sheet says while the user waits', () => {
     }
   });
 
-  it('names the pair a temporary user is choosing on the sheet they see after signing in', async () => {
-    const original = globalThis.fetch;
-    window.localStorage.setItem('canteen.token', 'token');
-    globalThis.fetch = vi.fn((url, init = {}) => {
-      if (url === '/api/auth/me') {
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          text: async () =>
-            JSON.stringify({
-              user: {
-                id: 9,
-                name: 'Kulsum Akter',
-                login_id: 'temp0001',
-                email: null,
-                phone: null,
-                role: 'MANAGER',
-                canteen_id: 3,
-                canteen_name: 'Rupa canteen',
-                canteen_slogan: 'Fresh food every day',
-                canteen_logo: null,
-                canteen_initial: 'R',
-              },
-              must_change_credentials: true,
-              allowed_modules: [],
-              setup_completed: true,
-              dashboard: '/first-login-setup',
-              subscription: null,
-            }),
-        });
-      }
-      // the save never answers, so the pending sheet stays up for the look
-      return new Promise(() => {});
-    });
-
-    try {
-      const { container } = render(
-        h(
-          AuthProvider,
-          null,
-          h(
-            MemoryRouter,
-            { initialEntries: ['/first-login-setup'] },
-            h(Routes, null, h(Route, { path: '/first-login-setup', element: h(FirstLoginSetup) })),
-          ),
-        ),
-      );
-
-      await waitFor(() => expect(container.querySelector('form')).not.toBeNull());
-      const boxes = [...container.querySelectorAll('input')];
-      fireEvent.change(boxes[0], { target: { value: 'kulsum01' } });
-      fireEvent.change(boxes[1], { target: { value: 'Secret@123' } });
-      fireEvent.change(boxes[2], { target: { value: 'Secret@123' } });
-      fireEvent.submit(container.querySelector('form'));
-
-      await waitFor(() => expect(sheetOf(container)).not.toBeNull());
-      oneChecker(container);
-
-      expect(lastLineOf(container)).toBe('Saving your new login id and password.');
-      expect(lastLineOf(container)).not.toMatch(/credential/i);
-    } finally {
-      globalThis.fetch = original;
-    }
-  });
 });

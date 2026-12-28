@@ -2,11 +2,12 @@ import { Navigate, useLocation } from 'react-router-dom';
 
 import { useAuth } from '../auth/AuthContext';
 import PendingOverlay from '../components/PendingOverlay';
-import { FIRST_LOGIN_PATH, SUSPENDED_PATH, canVisit, isSetupPending, landingPath } from '../lib/routing';
+import {
+  ACCOUNT_PATH, SUSPENDED_PATH, canVisit, isProfilePending, isSetupPending, landingPath,
+} from '../lib/routing';
 
 /**
- * BR-23 / BR-24 / BR-25: the guard mirrors the API. Temporary credentials and suspended
- * tenants never reach a module screen, and a module outside the allowed list redirects
+ * BR-23 / BR-24: the guard mirrors the API. A suspended tenant never reaches a module screen, and a module outside the allowed list redirects
  * to the account's own landing screen.
  */
 export default function ProtectedRoute({ module, allowPendingSetup = false, children }) {
@@ -25,16 +26,17 @@ export default function ProtectedRoute({ module, allowPendingSetup = false, chil
     return <Navigate to={SUSPENDED_PATH} replace />;
   }
 
-  if (session.must_change_credentials && location.pathname !== FIRST_LOGIN_PATH) {
-    return <Navigate to={FIRST_LOGIN_PATH} replace />;
-  }
-
   if (module && !canVisit(session, module)) {
     return <Navigate to={landingPath(session)} replace />;
   }
 
   if (isSetupPending(session) && !allowPendingSetup && location.pathname !== '/admin/setup') {
     return <Navigate to="/admin/setup" replace />;
+  }
+
+  // Account Settings: a Member or Manager who never saved a profile is held on that one page
+  if (isProfilePending(session) && location.pathname !== ACCOUNT_PATH) {
+    return <Navigate to={ACCOUNT_PATH} replace />;
   }
 
   return children;
