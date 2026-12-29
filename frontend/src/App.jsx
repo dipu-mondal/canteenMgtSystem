@@ -22,6 +22,7 @@ import Advertisements from './pages/Advertisements';
 import AdminNotices from './pages/AdminNotices';
 import Notices from './pages/Notices';
 import MemberNotices from './pages/MemberNotices';
+import MemberMessages from './pages/MemberMessages';
 import MessageBox from './pages/MessageBox';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Meals from './pages/Meals';
@@ -116,6 +117,7 @@ export default function App() {
           <Route path="/member/ledger" element={<Module module="MEMBER"><Ledger /></Module>} />
           <Route path="/member/deposits" element={<Module module="MEMBER"><MemberDeposits /></Module>} />
           <Route path="/member/notices" element={<Module module="MEMBER"><MemberNotices /></Module>} />
+          <Route path="/member/messages" element={<Module module="MEMBER"><MemberMessages /></Module>} />
 
           <Route path="/reports" element={<ProtectedRoute><ReportsShell /></ProtectedRoute>} />
           {/* the print preview stands alone: no sidebar or ribbon, only the sheet and its toolbar */}

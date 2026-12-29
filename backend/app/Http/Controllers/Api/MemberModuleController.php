@@ -55,12 +55,7 @@ class MemberModuleController extends ApiController
         $user = $request->user();
         $session = $this->sessionFor($user, $request->query('month'));
 
-        $bookings = $session->bookings()
-            ->where('user_id', $user->id)
-            ->orderBy('meal_date')
-            ->get()
-            ->map(fn (MealBooking $b) => $this->bookingRow($b))
-            ->values();
+        $bookings = $this->myBookings($session, $user);
 
         return response()->json([
             'session' => [
@@ -140,6 +135,8 @@ class MemberModuleController extends ApiController
             ],
             'statement' => $this->ledger->memberStatement($session, $user),
             'daily_payable' => $this->ledger->dailyPayable($session, $user, Carbon::now()),
+            // the Meals table of the ledger: every booking of the session, as the bookings list gives them
+            'bookings' => $this->myBookings($session, $user),
             'deposits' => $session->deposits()
                 ->where('user_id', $user->id)
                 ->orderByDesc('deposited_at')
@@ -209,6 +206,18 @@ class MemberModuleController extends ApiController
             ],
             'statement' => $this->ledger->memberStatement($session, $user),
         ], 201);
+    }
+
+    /** The member's own bookings of the session, by day. */
+    private function myBookings(CanteenSession $session, User $user): array
+    {
+        return $session->bookings()
+            ->where('user_id', $user->id)
+            ->orderBy('meal_date')
+            ->get()
+            ->map(fn (MealBooking $b) => $this->bookingRow($b))
+            ->values()
+            ->all();
     }
 
     private function bookingRow(MealBooking $booking): array

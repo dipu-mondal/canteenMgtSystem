@@ -2,6 +2,8 @@
 // Meal Management: the Org Admin predefines the booking rules - max meals per slot per day, each
 // slot's cut-off, and how many days ahead members may book (0 = today only). The member's Meal
 // Bookings page then offers only what those rules allow.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -120,11 +122,11 @@ describe('Meal Management page', () => {
     expect(Object.keys(body.cutoffs)).toEqual(['lunch']);
   });
 
-  it('keeps at least one meal on', async () => {
+  it('keeps at least one meal on: Save stays locked, with no line that flashes in and out', async () => {
     await openPage(MealManagement, '/admin/meals', SETTINGS());
     fireEvent.click(screen.getByRole('checkbox', { name: 'Offer Breakfast 🍳' }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Offer Lunch 🍛' }));
-    expect(screen.getByText('Keep at least one meal on: members need something to book.')).toBeTruthy();
+    expect(screen.queryByText(/Keep at least one meal on/), 'no note under the slots').toBeNull();
     expect(screen.getByRole('button', { name: 'Save meal slots' }).disabled).toBe(true);
   });
 
@@ -184,10 +186,10 @@ describe('Meal Bookings page follows the admin rules', () => {
     });
 
     const rows = [...container.querySelectorAll('tbody tr')];
-    expect(rows.map((row) => row.querySelector('td').textContent)).toEqual(['2026-12-28', '2026-12-29']);
+    expect(rows.map((row) => row.querySelectorAll('td')[1].textContent)).toEqual(['2026-12-28', '2026-12-29']);
     expect(screen.queryByText('No booking yet.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
-    expect(screen.getByText('locked by the manager')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel the booking for 2026-12-28' }), 'the ban icon cancels a pending booking').toBeTruthy();
+    expect(screen.getByTitle('Locked by the manager'), 'an accepted one shows the lock').toBeTruthy();
     expect(container.querySelector('.stats').textContent).toMatch(/315/);
     expect(container.querySelector('.stats').textContent).toMatch(/185/);
   });
@@ -201,6 +203,84 @@ describe('Meal Bookings page follows the admin rules', () => {
     await waitFor(() => expect(
       calls.filter((call) => call.method === 'GET' && call.path.endsWith('/member/bookings')).length,
     ).toBeGreaterThan(before));
+  });
+
+  it('shows each meal as a tile with its limit and a stepper that stays within it', async () => {
+    const { container } = await openPage(Bookings, '/member/bookings', SETTINGS(), { ...MEMBER_SESSION, enabled_slots: ['breakfast', 'lunch'] });
+    const tiles = [...container.querySelectorAll('.bk-meal')];
+    expect(tiles.map((tile) => tile.querySelector('.bk-meal-text').textContent)).toEqual(['BreakfastUp to 1 a day', 'LunchUp to 4 a day', 'DinnerNot offered']);
+    expect(tiles[2].classList.contains('is-off'), 'a meal not offered is greyed').toBe(true);
+    expect(screen.getByLabelText('Dinner 🍽').disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'One more breakfast' }));
+    fireEvent.click(screen.getByRole('button', { name: 'One more breakfast' }));
+    expect(screen.getByLabelText('Breakfast 🍳').value, 'the stepper stops at the limit').toBe('1');
+    expect(tiles[0].classList.contains('is-on'), 'a picked meal takes the green edge').toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'One less breakfast' }));
+    fireEvent.click(screen.getByRole('button', { name: 'One less breakfast' }));
+    expect(screen.getByLabelText('Breakfast 🍳').value, 'and never goes below none').toBe('0');
+  });
+
+  it('keeps the tiles to the meals: one day and one Save sit side by side under them', async () => {
+    const { container } = await openPage(Bookings, '/member/bookings', SETTINGS(), MEMBER_SESSION, {
+      bookings: [{ id: 7, meal_date: '2026-12-28', breakfast_qty: 1, lunch_qty: 2, dinner_qty: 0, status: 'PENDING', meal_cost: 180 }],
+      statement: {},
+    });
+    const tiles = [...container.querySelectorAll('.bk-meals > .bk-meal')];
+    expect(tiles).toHaveLength(3);
+    tiles.forEach((tile) => {
+      expect(tile.querySelector('input[type="date"], button'), 'no day or Save inside a tile').toBeNull();
+    });
+    const row = container.querySelector('.bk-meals + .bk-when');
+    expect(row, 'the row right under the tiles').not.toBeNull();
+    expect([...row.children].map((child) => child.tagName), 'the day, then Save beside it').toEqual(['DIV', 'BUTTON']);
+    expect(row.querySelector('input[type="date"]')).not.toBeNull();
+    expect(container.querySelectorAll('input[type="date"]'), 'one day for the three meals').toHaveLength(1);
+
+    fireEvent.change(screen.getByLabelText('Meal date'), { target: { value: '2026-12-28' } });
+    expect(screen.getByLabelText('Lunch 🍛').value, 'a booked day shows what is booked').toBe('2');
+    fireEvent.click(screen.getByRole('button', { name: 'One more dinner' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save booking' }));
+
+    await waitFor(() => expect(calls.some((call) => call.method === 'POST')).toBe(true));
+    const body = JSON.parse(calls.find((call) => call.method === 'POST').body);
+    expect(body).toEqual({ meal_date: '2026-12-28', breakfast: 1, lunch: 2, dinner: 1 });
+  });
+
+  it('shows each offered meal\'s cut-off under the Book a meal line, still, and says when one is closed for today', async () => {
+    const { container } = await openPage(Bookings, '/member/bookings', SETTINGS(), {
+      ...MEMBER_SESSION,
+      enabled_slots: ['breakfast', 'lunch'],
+      session: { month_year: '2026-12', cutoffs_json: { breakfast: { time: '21:00', offset_days: -1 }, lunch: { time: '10:30', offset_days: 0 }, dinner: { time: '16:00', offset_days: 0 } } },
+      cutoff_status: [
+        { slot: 'breakfast', meal_date: '2026-12-27', locked: true },
+        { slot: 'lunch', meal_date: '2026-12-27', locked: false },
+      ],
+    });
+    const line = screen.getByLabelText('Cut-off times');
+    const card = line.closest('.card');
+    expect(card.querySelector('h2').textContent).toBe('Book a meal');
+    expect(line.previousElementSibling.classList.contains('card-head'), 'right under the card\'s line').toBe(true);
+    const items = [...line.querySelectorAll('.bk-cutoff')].map((item) => item.textContent);
+    expect(items, 'only the meals the canteen offers').toEqual(['Breakfast by 9:00 PM the day before · closed for today', 'Lunch by 10:30 AM']);
+    expect(line.querySelector('.bk-cutoff').classList.contains('is-closed')).toBe(true);
+    const css = readFileSync(resolve(process.cwd(), 'src/pages/bookings.css'), 'utf8');
+    expect(css, 'the strip stays still: no blink').not.toMatch(/bk-blink|animation/);
+    expect(container.querySelector('.bk-cutoffs + .bk-form'), 'the form follows the times').not.toBeNull();
+  });
+
+  it('shows no cut-off line while the canteen has set none', async () => {
+    await openPage(Bookings, '/member/bookings', SETTINGS(), MEMBER_SESSION);
+    expect(screen.queryByLabelText('Cut-off times')).toBeNull();
+  });
+
+  it('lays the page out as the other pages: a summary, the booking form, then the searchable table', async () => {
+    const { container } = await openPage(Bookings, '/member/bookings', SETTINGS(), MEMBER_SESSION);
+    expect([...container.querySelectorAll('.card > .card-head h2')].map((h2) => h2.textContent))
+      .toEqual(['Meal Bookings summary', 'Book a meal', 'My bookings this session']);
+    expect(container.querySelector('.stats').classList.contains('member-stats'), 'five stats a row').toBe(true);
+    expect(container.querySelectorAll('.bk-form label'), 'no labels: the fields name themselves').toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'HINT FOR MEAL DATE help' }));
+    expect(document.querySelector('.auth-overlay')).not.toBeNull();
   });
 
   it('says today only when the admin allows no days ahead', async () => {

@@ -53,7 +53,7 @@ export default function Bazar() {
     <>
       <Card title="Bazar expenses" subtitle={`Total this session ${money(data?.total_bazar)}`}>
         <ErrorNote error={error} />
-        <Table head={['Date', 'Items', 'Amount', 'Actions']} empty="No bazar expense recorded.">
+        <Table head={['Date', 'Items', 'Amount', 'Actions']} search="Search bazar expenses" empty="No bazar expense recorded.">
           {expenses.map((expense) => (
             <tr key={expense.id}>
               <td>{shortDate(expense.expense_date)}</td>

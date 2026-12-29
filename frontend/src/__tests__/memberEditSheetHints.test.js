@@ -3,6 +3,8 @@
 // reads like the add sheet: no label on any line, a placeholder on every control, a leading icon
 // that opens that field's hint sheet, and a status picker beside the role picker. The five lines
 // written once at creation stay locked and never travel, even after the lock is cracked open.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -170,13 +172,26 @@ describe('the member details sheet', () => {
     // the facts the sheet keeps are still there
     const karim = users.find((user) => user.name === 'Karim Uddin');
     for (const value of [karim.name, karim.login_id, karim.email, karim.phone, karim.nid, karim.short_address]) {
-      expect(within(sheet).getByText(value), `${value} stays on the sheet`).toBeTruthy();
+      expect(within(sheet.querySelector('dl')).getByText(value), `${value} stays on the sheet`).toBeTruthy();
     }
-    expect(within(sheet).getByText('Manager'), 'the role is written out').toBeTruthy();
+    expect(within(sheet.querySelector('dl')).getByText('Manager'), 'the role is written out').toBeTruthy();
     expect(within(sheet).getByText('Active'), 'the status is written out').toBeTruthy();
     expect(sheet.querySelectorAll('input, select, textarea'), 'nothing is editable here').toHaveLength(0);
 
     oneChecker(container);
+  });
+
+  it('reads on a big sheet: the photo, name and role centred, then the ten facts in two columns', async () => {
+    const { container } = await openMembers();
+    fireEvent.click(container.querySelector('[aria-label="View Karim Uddin"]'));
+    const sheet = container.querySelector('.member-modal');
+    expect(sheet.querySelector('.member-modal-card').classList.contains('member-modal-wide'), 'the big sheet').toBe(true);
+    expect(sheet.querySelector('.vf-hero-wide .vf-who strong').textContent, 'the full name centred under the photo').toBe('Karim Uddin');
+    expect(sheet.querySelector('.vf-hero-wide .vf-who span').textContent, 'the role centred under the name').toBe('Manager');
+    expect(sheet.querySelector('.vf-grid'), 'the facts in a grid').not.toBeNull();
+    expect(sheet.querySelectorAll('.vf-grid > .vf-cell'), 'ten fact cards, five rows of two').toHaveLength(10);
+    const css = readFileSync(resolve(process.cwd(), 'src/components/viewFacts.css'), 'utf8');
+    expect(css).toMatch(/\.vf-grid \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
   it('prints the same ten facts for an inactive member with no session', async () => {
@@ -197,7 +212,7 @@ describe('the member details sheet', () => {
       'Role',
       'Status',
     ]);
-    expect(within(sheet).getByText('Member')).toBeTruthy();
+    expect(within(sheet.querySelector('dl')).getByText('Member')).toBeTruthy();
     expect(within(sheet).getByText('Inactive')).toBeTruthy();
     expect(sheet.textContent, 'no session line and no dash for one').not.toContain('Session');
 

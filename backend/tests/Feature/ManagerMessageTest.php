@@ -84,6 +84,28 @@ class ManagerMessageTest extends TestCase
         $this->actingAsUser($ctx['member'])->getJson('/api/manager/messages')->assertStatus(403);
     }
 
+    public function test_a_notice_is_seen_once_its_reader_opens_it(): void
+    {
+        $ctx = $this->makeLiveCanteen();
+        $other = $this->makeLiveCanteen();
+
+        $id = $this->actingAsUser($ctx['admin'])
+            ->postJson('/api/admin/notices', ['title' => 'Eid holiday', 'body' => 'No meals on Eid day.'])
+            ->json('notice.id');
+
+        $this->actingAsUser($ctx['member'])->getJson('/api/notices')->assertJsonPath('notices.0.seen', false);
+
+        $this->actingAsUser($ctx['member'])->postJson("/api/notices/{$id}/seen")->assertOk()->assertJsonPath('seen', true);
+        $this->actingAsUser($ctx['member'])->postJson("/api/notices/{$id}/seen")->assertOk();
+
+        $this->actingAsUser($ctx['member'])->getJson('/api/notices')->assertJsonPath('notices.0.seen', true);
+        // seen is per reader: the manager has not opened it
+        $this->actingAsUser($ctx['manager'])->getJson('/api/notices')->assertJsonPath('notices.0.seen', false);
+
+        // another canteen's member cannot mark it
+        $this->actingAsUser($other['member'])->postJson("/api/notices/{$id}/seen")->assertStatus(404);
+    }
+
     public function test_another_canteens_manager_cannot_answer(): void
     {
         $ctx = $this->makeLiveCanteen();

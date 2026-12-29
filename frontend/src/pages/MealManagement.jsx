@@ -12,8 +12,6 @@ const SLOTS = [
   { key: 'dinner', label: 'Dinner 🍽' },
 ];
 
-const ONE_MEAL_ON = 'Keep at least one meal on: members need something to book.';
-
 const slotsFrom = (data) =>
   Object.fromEntries(
     SLOTS.map(({ key }) => {
@@ -168,7 +166,6 @@ export default function MealManagement() {
               );
             })}
           </div>
-          {noneOn && <p className="muted small">{ONE_MEAL_ON}</p>}
           <button type="submit" disabled={action.busy || !data || noneOn}>
             Save meal slots
           </button>

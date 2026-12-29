@@ -72,7 +72,7 @@ describe('the current Manager', () => {
 describe('everyone else', () => {
   it('shows a plain member only the member menu, with no module entry', () => {
     const { container } = renderAt('/member/dashboard', sessionAs('MEMBER', ['MEMBER']));
-    expect(sidebarLinks(container)).toEqual(['Overview', 'Meal Bookings', 'My Ledger', 'Deposits', 'Notices']);
+    expect(sidebarLinks(container)).toEqual(['Overview', 'Meal Bookings', 'My Ledger', 'Deposits', 'Notices', 'Message Manager']);
   });
 
   it('leaves the Org Admin menu as it is', () => {

@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
 import { Sheet } from '../components/StaffSheet';
-import { Card, ErrorNote, Stat } from '../components/ui';
+import { Card, ErrorNote, Stat, StatBody } from '../components/ui';
 import { api } from '../lib/api';
 import { shortDate } from '../lib/format';
 import { REPLY_HINTS } from '../lib/hintSheets';
@@ -244,8 +244,7 @@ export default function MessageBox() {
           <Stat label="Waiting reply" value={count(tally((m) => !isAnswered(m)))} />
           <Stat label="Answered" value={count(tally(isAnswered))} />
           <div className="stat stat-last">
-            <span className="stat-label">Last message</span>
-            <strong title={last?.subject ?? ''}>{last?.subject ?? '—'}</strong>
+            <StatBody label="Last message" title={last?.subject ?? ''}>{last?.subject ?? '—'}</StatBody>
           </div>
         </div>
       </Card>

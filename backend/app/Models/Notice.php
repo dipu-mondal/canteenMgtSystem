@@ -40,6 +40,12 @@ class Notice extends Model
         return $this->belongsTo(User::class, 'recipient_user_id');
     }
 
+    /** Who has opened this notice, and when. */
+    public function reads(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(NoticeRead::class);
+    }
+
     /** The member's message this personal notice answered, when it answered one. */
     public function answers(): HasOne
     {

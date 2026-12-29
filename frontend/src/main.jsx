@@ -10,6 +10,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { watchFields } from './lib/fieldMarker.js';
 import './index.css';
+import './components/sheetMandala.css';
 
 // the icon stylesheet is imported above, so the runtime must not inject a second copy
 config.autoAddCss = false;

@@ -133,7 +133,7 @@ export default function Billing() {
       </Card>
 
       <Card title="Fund statement" subtitle="Every share that came in and every payment that went out, newest first.">
-        <Table head={['Date', 'Entry', 'In', 'Out', 'Balance']} empty="Nothing has come into the fund yet." className="table-scroll fund-table">
+        <Table head={['Date', 'Entry', 'In', 'Out', 'Balance']} search="Search the fund" empty="Nothing has come into the fund yet." className="table-scroll fund-table">
           {(fund.entries ?? []).map((entry, index) => (
             <tr key={`${entry.kind}-${entry.date}-${index}`} className={entry.kind === 'OUT' ? 'out' : 'in'}>
               <td>{shortDate(entry.date)}</td>

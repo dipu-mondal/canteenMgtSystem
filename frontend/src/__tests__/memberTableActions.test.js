@@ -177,9 +177,11 @@ describe('the Added members table', () => {
     expect(post.path, 'the reset went to that one account').toContain('/api/admin/users/4/reset-password');
     expect(calls.filter((call) => call.path.includes('reset-password')), 'one account, one call').toHaveLength(1);
 
-    const line = await screen.findByText(/Reset@5678/);
-    expect(line.textContent, 'the new password is on the info sheet')
-      .toBe('Login id nadia.islam, new password Reset@5678.');
+    const line = await screen.findByText('Reset@5678');
+    expect(line.className, 'the new password stands on a line of its own').toBe('cred-value');
+    expect(screen.getByText('nadia.islam').className, 'the user id stands on its own line').toBe('cred-value');
+    expect([...document.querySelectorAll('.cred-row .cred-label')].map((label) => label.textContent), 'user id above the password')
+      .toEqual(['User ID', 'Temporary password']);
     expect(screen.getByText('New password', { selector: 'p' }), 'the info sheet is named for it').toBeTruthy();
     expect(screen.queryByText(/SUCCESS !/), 'a reset skips the success sheet').toBeNull();
     expect(container.querySelector('.member-modal'), 'no member sheet is left open').toBeNull();

@@ -1,5 +1,10 @@
+import { useState } from 'react';
+
 import { useOptionalAuth } from '../auth/AuthContext';
+import { api } from '../lib/api';
 import { shortDate } from '../lib/format';
+import { noticeFrom } from '../lib/noticeFrom';
+import NoticeSheet from './NoticeSheet';
 
 /**
  * Who a notice went to, as its tag on the board: the platform's notices, a canteen notice to
@@ -11,23 +16,44 @@ function audience(notice, viewerId) {
   return notice.recipient.id === viewerId ? 'Only you' : `To ${notice.recipient.name}`;
 }
 
-/** The poster's name: the rows carry it as a string; older ones as { name }. */
-const poster = (notice) => notice.poster_name ?? (typeof notice.posted_by === 'string' ? notice.posted_by : notice.posted_by?.name) ?? 'Platform';
+/** Who posted it: the poster's role in capitals, never a login name. */
+const poster = (notice) => noticeFrom(notice);
 
 /**
  * BR-13 / BR-18: one board for platform-wide and canteen-internal notices. The reader is the
- * signed-in user unless `viewerId` names one.
+ * signed-in user unless `viewerId` names one. A notice on the board opens, on a click, in the
+ * same NOTICE sheet every reader sees, and opening it marks it seen for that reader.
  */
 export default function NoticeBoard({ notices, limit, viewerId }) {
   const auth = useOptionalAuth();
   const viewer = viewerId ?? auth?.session?.user?.id;
   const list = (notices ?? []).slice(0, limit ?? undefined);
+  const [reading, setReading] = useState(null);
+
+  const open = (notice) => {
+    setReading(notice);
+    if (notice.seen === false) api(`/notices/${notice.id}/seen`, { method: 'POST' }).catch(() => {});
+  };
+  const onKey = (notice) => (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      open(notice);
+    }
+  };
 
   return (
     <div className="notices">
       {list.length === 0 && <p className="muted">No notices yet.</p>}
       {list.map((notice) => (
-        <article key={notice.id} className={`notice ${notice.scope === 'CANTEEN_INTERNAL' ? 'internal' : ''}`}>
+        <article
+          key={notice.id}
+          className={`notice notice-openable ${notice.scope === 'CANTEEN_INTERNAL' ? 'internal' : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={`Read ${notice.title}`}
+          onClick={() => open(notice)}
+          onKeyDown={onKey(notice)}
+        >
           <header>
             <strong>{notice.title}</strong>
             <span className="badge">{audience(notice, viewer)}</span>
@@ -38,6 +64,7 @@ export default function NoticeBoard({ notices, limit, viewerId }) {
           </footer>
         </article>
       ))}
+      {reading && <NoticeSheet notice={reading} onClose={() => setReading(null)} />}
     </div>
   );
 }

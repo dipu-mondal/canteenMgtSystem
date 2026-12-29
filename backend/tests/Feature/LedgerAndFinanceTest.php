@@ -42,6 +42,31 @@ class LedgerAndFinanceTest extends TestCase
         $this->assertLedgerInvariants($ctx['session']);
     }
 
+    public function test_the_ledger_lists_the_members_own_bookings_of_the_session(): void
+    {
+        $ctx = $this->scenario();
+
+        $this->actingAsUser($ctx['other']);
+        $this->postJson('/api/member/bookings', ['meal_date' => '2026-06-11', 'lunch' => 1])->assertStatus(201);
+
+        $this->actingAsUser($ctx['member']);
+        $this->postJson('/api/member/bookings', ['meal_date' => '2026-06-12', 'dinner' => 2])->assertStatus(201);
+        $this->postJson('/api/member/bookings', ['meal_date' => '2026-06-11', 'breakfast' => 1, 'lunch' => 1])->assertStatus(201);
+
+        $ledger = $this->getJson('/api/member/ledger')->assertOk();
+
+        // the Meals table: this member's bookings only, by day, as the bookings list gives them
+        $this->assertSame(['2026-06-11', '2026-06-12'], array_column($ledger->json('bookings'), 'meal_date'));
+        $this->assertSame(
+            $this->getJson('/api/member/bookings')->json('bookings'),
+            $ledger->json('bookings'),
+        );
+        $first = $ledger->json('bookings.0');
+        $this->assertSame([1, 1, 0], [$first['breakfast_qty'], $first['lunch_qty'], $first['dinner_qty']]);
+        $this->assertSame('PENDING', $first['status']);
+        $this->assertArrayHasKey('carry_over_amount', $first);
+    }
+
     public function test_fixed_costs_split_over_members_and_session_days(): void
     {
         $ctx = $this->scenario();

@@ -58,6 +58,14 @@ class NoticeController extends ApiController
         return response()->json(['message' => 'Notice removed.']);
     }
 
+    /** BR-13: the reader opened this notice; from now on it carries the double tick on their board. */
+    public function seen(Request $request, Notice $notice): JsonResponse
+    {
+        $this->notices->markSeen($request->user(), $notice);
+
+        return response()->json(['id' => $notice->id, 'seen' => true]);
+    }
+
     public function storePlatform(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -95,6 +103,7 @@ class NoticeController extends ApiController
             'canteen_id' => $notice->canteen_id,
             'posted_by' => $notice->poster?->name,
             'recipient' => $notice->recipient === null ? null : ['id' => $notice->recipient->id, 'name' => $notice->recipient->name],
+            'seen' => (bool) ($notice->seen ?? false),
             'in_reply_to' => $notice->answers === null ? null : ['id' => $notice->answers->id, 'subject' => $notice->answers->subject],
             'created_at' => $notice->created_at?->toIso8601String(),
         ];

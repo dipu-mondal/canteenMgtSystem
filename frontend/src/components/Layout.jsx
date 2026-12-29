@@ -7,6 +7,7 @@ import SubscriptionBanner from './SubscriptionBanner';
 import { APP_SLOGAN } from '../lib/branding';
 import { isProfilePending, visibleModules } from '../lib/routing';
 import '../pages/accountSettings.css';
+import './sheetSizes.css';
 import {
   faLock, faChartLine, faUsers, faCreditCard, faBell, faFileText,
   faUtensils, faHome, faShoppingBasket, faReceipt, faUserShield, faUsersGear, faBasketShopping, faMoneyBillWave,
@@ -100,6 +101,8 @@ const NAV_GROUPS = {
       label: 'Communication',
       items: [
         { to: '/member/notices', label: 'Notices', icon: faFileText },
+        // the manager answers messages; only a member writes to the manager
+        { to: '/member/messages', label: 'Message Manager', icon: faEnvelope, memberOnly: true },
       ],
     },
   ],
@@ -123,7 +126,8 @@ export function isManagerNow(session) {
 export function navGroups(module, session) {
   // the current Manager sees one module at a time, with one entry at the end to the other module
   if (isManagerNow(session) && MODULE_SWITCH[module]) {
-    return [...NAV_GROUPS[module], MODULE_SWITCH[module]];
+    const own = (NAV_GROUPS[module] ?? []).map((group) => ({ ...group, items: group.items.filter((item) => !item.memberOnly) }));
+    return [...own, MODULE_SWITCH[module]];
   }
   return NAV_GROUPS[module] ?? [];
 }

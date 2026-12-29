@@ -6,6 +6,7 @@ use App\Enums\NoticeScope;
 use App\Enums\Role;
 use App\Models\Canteen;
 use App\Models\Notice;
+use App\Models\NoticeRead;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +23,7 @@ class NoticeService
                     NoticeScope::PLATFORM_GLOBAL->value,
                     NoticeScope::PLATFORM_TARGETED->value,
                 ])
+                ->withExists(['reads as seen' => fn ($reads) => $reads->where('user_id', $user->id)])
                 ->orderByDesc('created_at')
                 ->get();
         }
@@ -32,6 +34,8 @@ class NoticeService
 
         return Notice::query()
             ->with(['poster:id,name', 'recipient:id,name', 'answers:id,reply_notice_id,subject'])
+            // BR-13: whether this reader has opened it (the double tick on the board)
+            ->withExists(['reads as seen' => fn ($reads) => $reads->where('user_id', $user->id)])
             ->where(function ($query) use ($user, $seesAll) {
                 $query->where('scope', NoticeScope::PLATFORM_GLOBAL->value)
                     ->orWhere(function ($inner) use ($user) {
@@ -54,6 +58,24 @@ class NoticeService
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * BR-13: the reader opened a notice on their board. Only a notice the reader can see may be
+     * marked; any other looks as if it does not exist (BR-16). Opening it twice keeps the first time.
+     */
+    public function markSeen(User $user, Notice $notice): bool
+    {
+        if (! $this->visibleFor($user)->contains('id', $notice->id)) {
+            abort(404, 'Not found.');
+        }
+
+        NoticeRead::query()->firstOrCreate(
+            ['notice_id' => $notice->id, 'user_id' => $user->id],
+            ['seen_at' => now()],
+        );
+
+        return true;
     }
 
     /** Super Admin: platform-wide or targeted to one tenant (BR-18). */

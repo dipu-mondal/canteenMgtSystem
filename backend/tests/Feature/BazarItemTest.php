@@ -149,6 +149,61 @@ class BazarItemTest extends TestCase
         $this->assertSame([1, 1, 1], [BazarItem::query()->count(), BazarUnit::query()->count(), BazarCategory::query()->count()]);
     }
 
+    #[DataProvider('lists')]
+    public function test_the_admin_renames_an_entry_and_a_name_stays_once_per_canteen(string $list): void
+    {
+        $ctx = $this->makeLiveCanteen();
+        $this->actingAsUser($ctx['admin']);
+        $first = $this->postJson("/api/admin/{$list}", $this->entry($list, 'Rice', $ctx['canteen']))->assertStatus(201)->json('entry.id');
+        $this->postJson("/api/admin/{$list}", $this->entry($list, 'Oil', $ctx['canteen']))->assertStatus(201);
+
+        $this->putJson("/api/admin/{$list}/{$first}", $this->entry($list, '  Aromatic rice ', $ctx['canteen']))
+            ->assertOk()->assertJsonPath('entry.name', 'Aromatic rice');
+        $this->putJson("/api/admin/{$list}/{$first}", $this->entry($list, 'aromatic RICE', $ctx['canteen']))
+            ->assertOk()->assertJsonPath('entry.name', 'aromatic RICE');
+        $this->putJson("/api/admin/{$list}/{$first}", $this->entry($list, 'OIL', $ctx['canteen']))
+            ->assertStatus(422)->assertJsonValidationErrors(['name' => 'This name is already on the list.']);
+        $this->putJson("/api/admin/{$list}/{$first}", $this->entry($list, '', $ctx['canteen']))
+            ->assertStatus(422)->assertJsonValidationErrors(['name']);
+
+        $this->assertEqualsCanonicalizing(['aromatic RICE', 'Oil'], array_column($this->getJson("/api/admin/{$list}")->json('entries'), 'name'));
+    }
+
+    #[DataProvider('lists')]
+    public function test_only_this_canteens_admin_renames_an_entry(string $list): void
+    {
+        $ctx = $this->makeLiveCanteen();
+        $stranger = $this->makeLiveCanteen();
+        $this->actingAsUser($ctx['admin']);
+        $id = $this->postJson("/api/admin/{$list}", $this->entry($list, 'Rice', $ctx['canteen']))->json('entry.id');
+
+        $this->actingAsUser($stranger['admin']);
+        $this->putJson("/api/admin/{$list}/{$id}", $this->entry($list, 'Wheat', $stranger['canteen']))->assertStatus(404);
+        $this->actingAsUser($ctx['manager']);
+        $this->putJson("/api/admin/{$list}/{$id}", ['name' => 'Wheat'])->assertForbidden();
+
+        $this->actingAsUser($ctx['admin']);
+        $this->assertSame('Rice', $this->getJson("/api/admin/{$list}")->json('entries.0.name'));
+    }
+
+    public function test_an_item_moves_to_another_category_of_this_canteen(): void
+    {
+        $ctx = $this->makeLiveCanteen();
+        $fish = BazarCategory::query()->create(['canteen_id' => $ctx['canteen']->id, 'name' => 'Fish']);
+        $veg = BazarCategory::query()->create(['canteen_id' => $ctx['canteen']->id, 'name' => 'Vegetables']);
+        $stranger = BazarCategory::query()->create(['canteen_id' => $this->makeLiveCanteen()['canteen']->id, 'name' => 'Meat']);
+
+        $this->actingAsUser($ctx['admin']);
+        $id = $this->postJson('/api/admin/bazar-items', ['name' => 'Rui', 'bazar_category_id' => $veg->id])->json('entry.id');
+        $this->putJson("/api/admin/bazar-items/{$id}", ['name' => 'Rui', 'bazar_category_id' => $fish->id])
+            ->assertOk()->assertJsonPath('entry.category_id', $fish->id)->assertJsonPath('entry.category', 'Fish');
+        $this->putJson("/api/admin/bazar-items/{$id}", ['name' => 'Rui', 'bazar_category_id' => $stranger->id])
+            ->assertStatus(422)->assertJsonValidationErrors(['bazar_category_id']);
+        $this->putJson("/api/admin/bazar-items/{$id}", ['name' => 'Rui'])
+            ->assertStatus(422)->assertJsonValidationErrors(['bazar_category_id']);
+        $this->assertSame($fish->id, BazarItem::query()->sole()->bazar_category_id);
+    }
+
     public function test_an_item_is_added_under_a_category_and_listed_with_it(): void
     {
         $ctx = $this->makeLiveCanteen();

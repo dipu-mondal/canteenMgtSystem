@@ -39,6 +39,7 @@ export default function MemberDashboard() {
             <li><Link to="/member/bookings">Book or cancel meals</Link></li>
             <li><Link to="/member/ledger">Ledger and history</Link></li>
             <li><Link to="/member/deposits">Top up through MFS</Link></li>
+            <li><Link to="/member/messages">Write to the manager</Link></li>
           </ul>
         </Card>
         <Card title="Notices">

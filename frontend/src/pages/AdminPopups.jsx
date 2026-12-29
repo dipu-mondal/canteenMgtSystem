@@ -6,7 +6,7 @@ import ActionOverlays from '../components/ActionOverlays';
 import AdPopup from '../components/AdPopup';
 import AuthHintSheet from '../components/AuthHintSheet';
 import { Sheet } from '../components/StaffSheet';
-import { Card, ErrorNote, Stat, Table } from '../components/ui';
+import { Card, ErrorNote, Stat, StatBody, Table } from '../components/ui';
 import { api } from '../lib/api';
 import { monthOfNow, shortDate } from '../lib/format';
 import { AD_HINTS } from '../lib/hintSheets';
@@ -174,8 +174,7 @@ export default function AdminPopups() {
           <Stat label="Inactive" value={count(ads.filter((ad) => !ad.is_active))} />
           <Stat label="This month" value={count(ads.filter((ad) => String(ad.created_at).slice(0, 7) === monthOfNow()))} />
           <div className="stat stat-last">
-            <span className="stat-label">Showing now</span>
-            <strong title={live?.title ?? ''}>{data ? live?.title ?? 'None' : '—'}</strong>
+            <StatBody label="Showing now" title={live?.title ?? ''}>{data ? live?.title ?? 'None' : '—'}</StatBody>
           </div>
         </div>
       </Card>
@@ -185,7 +184,7 @@ export default function AdminPopups() {
       </Card>
 
       <Card title="Pop-up ads" subtitle="One ad is active at a time.">
-        <Table head={['Sl', 'Ad', 'Title', 'Uploaded', 'Status', 'Action']} empty="No ad uploaded yet." className="table-scroll ad-table">
+        <Table head={['Sl', 'Ad', 'Title', 'Uploaded', 'Status', 'Action']} search="Search ads" empty="No ad uploaded yet." className="table-scroll ad-table">
           {ads.map((ad, index) => (
             <tr key={ad.id}>
               <td>{index + 1}</td>

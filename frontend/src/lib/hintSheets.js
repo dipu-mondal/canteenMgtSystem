@@ -442,3 +442,33 @@ export const PASSWORD_CHANGE_HINTS = {
     ],
   },
 };
+
+export const BOOKING_HINTS = {
+  date: {
+    title: 'HINT FOR MEAL DATE',
+    points: ['The day you will eat these meals', 'Today or a day ahead, within the booking window', 'Past days stay locked'],
+  },
+  breakfast: {
+    title: 'HINT FOR BREAKFAST',
+    points: ['How many breakfasts you want that day', 'Up to the most the canteen allows', 'Book before its cut-off time'],
+  },
+  lunch: {
+    title: 'HINT FOR LUNCH',
+    points: ['How many lunches you want that day', 'Up to the most the canteen allows', 'Book before its cut-off time'],
+  },
+  dinner: {
+    title: 'HINT FOR DINNER',
+    points: ['How many dinners you want that day', 'Up to the most the canteen allows', 'Book before its cut-off time'],
+  },
+};
+
+export const DEPOSIT_HINTS = {
+  amount: {
+    title: 'HINT FOR DEPOSIT AMOUNT',
+    points: ['How much you pay into your canteen account', 'In taka, more than nothing', 'It goes into your ledger at once'],
+  },
+  reference: {
+    title: 'HINT FOR TRANSACTION ID',
+    points: ['The bKash or Nagad transaction id of this payment', 'Optional, but it helps the manager match it', 'Up to 120 characters'],
+  },
+};

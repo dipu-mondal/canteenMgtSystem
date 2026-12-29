@@ -244,7 +244,10 @@ describe('the Staff Management page', () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'View Abdul Karim' }));
     const view = sheet();
-    const facts = [...view.querySelectorAll('.facts div')].map((line) => [line.querySelector('dt').textContent, line.querySelector('dd').textContent]);
+    expect(view.querySelector('.member-modal-card').classList.contains('member-modal-wide'), 'a big sheet, as the member view').toBe(true);
+    expect(view.querySelector('.vf-hero-wide .vf-who strong').textContent, 'the full name centred under the photo').toBe('Abdul Karim');
+    expect(view.querySelector('.vf-hero-wide .vf-who span').textContent, 'the job centred under the name').toBe('Main chef');
+    const facts = [...view.querySelectorAll('.vf-grid > .vf-cell')].map((line) => [line.querySelector('dt').textContent, line.querySelector('dd').textContent]);
     expect(facts).toEqual([
       ['Full name', 'Abdul Karim'],
       ['Job', 'Main chef'],

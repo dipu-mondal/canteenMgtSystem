@@ -1,0 +1,29 @@
+/* Every data table's search bar sits at the right end of the container right above the table:
+   the row of its tools (such as the pills that pick a list) when it has one, otherwise its card's
+   head. The search bar reads like the app's fields: a soft plate,
+   a thin line that turns green on focus — a border only, never a glow — a magnifier at its start
+   and a cross to clear it. Kept apart from index.css, which is locked. */
+.card-head-search { display: flex; flex: 0 0 auto; align-self: center; margin-left: auto; }
+.card-head-search:empty { display: none; }
+.table-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin: 0 0 10px; }
+.table-tools > .pill-switch { margin: 0 auto 0 0; }
+/* in a crowded row the bar gives up width before it gives up its place at the right end */
+.table-tools > .table-search { flex: 1 1 160px; max-width: 260px; }
+.table-search { position: relative; display: flex; align-items: center; width: min(260px, 100%); }
+.table-search input[type='search'] { width: 100%; height: 32px; padding: 0 30px; border: 1px solid var(--auth-line); border-radius: 999px; background: var(--auth-field); color: var(--auth-ink); font-family: inherit; font-size: 13px; box-shadow: none; transition: border-color 300ms ease; -webkit-appearance: none; appearance: none; }
+.table-search input[type='search']::-webkit-search-cancel-button { display: none; }
+.table-search input[type='search']::placeholder { color: var(--auth-muted); opacity: 1; }
+.table-search input[type='search']:focus,
+.table-search input[type='search']:focus-visible { border-color: var(--auth-accent); box-shadow: none; outline: none; }
+.table-search-icon { position: absolute; left: 11px; font-size: 12px; color: var(--auth-muted); pointer-events: none; }
+.table-search:focus-within .table-search-icon { color: var(--auth-accent); }
+.table-search-clear { position: absolute; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: var(--auth-muted); font-size: 11px; cursor: pointer; transition: background 300ms ease, color 300ms ease; }
+.table-search-clear:hover { background: var(--auth-hover); color: var(--auth-ink); }
+.table-search-clear:focus-visible { outline: 1px solid var(--auth-accent); outline-offset: 1px; }
+.table-wrap tr[hidden] { display: none; }
+.table-nomatch { margin: 8px 0 0; text-align: center; }
+@media (max-width: 560px) {
+  .card-head:has(.card-head-search:not(:empty)) { flex-wrap: wrap; }
+  .card-head-search { width: 100%; }
+  .table-search { width: 100%; }
+}

@@ -20,7 +20,7 @@ export default function Revenue() {
       </Card>
 
       <Card title="By organization">
-        <Table head={['Organization', 'Total', 'Cash', 'Payments']} empty="No settlement yet.">
+        <Table head={['Organization', 'Total', 'Cash', 'Payments']} search="Search organizations" empty="No settlement yet.">
           {(revenue.by_canteen ?? []).map((row) => (
             <tr key={row.canteen_id}>
               <td>{row.canteen_name}</td>

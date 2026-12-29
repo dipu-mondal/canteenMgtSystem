@@ -1,0 +1,63 @@
+/* The member's ledger: the statement worked out as a list — each line a round mark (green up for
+   what came in, amber down for what went out), its name over a small note, the amount on the
+   right — closing on the net balance in a tinted band with a Credit or Due chip; beside it a
+   small card of what today costs. The tables' status and method are soft chips, a cancelled
+   day's cost struck through. Kept apart from index.css, which is locked. */
+.lg-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.lg-statement { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--auth-line); border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.6); }
+.lg-line, .lg-total { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 12px; }
+.lg-line + .lg-line, .lg-line + .lg-total { border-top: 1px solid #edf2f1; }
+.lg-sign { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; font-size: 11px; }
+.lg-line.is-in .lg-sign { background: var(--auth-accent-tint); color: var(--auth-accent); }
+.lg-line.is-out .lg-sign { background: #fbf1e2; color: #b8741a; }
+.lg-what { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lg-what strong { font-size: 13px; font-weight: 700; color: var(--auth-ink); }
+.lg-what span { font-size: 12px; color: var(--auth-muted); }
+.lg-amount { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.lg-line.is-in .lg-amount { color: var(--auth-accent-deep); }
+.lg-line.is-out .lg-amount { color: #8a5a12; }
+.lg-total { border-top: 1px solid var(--auth-line); }
+.lg-total.is-credit { background: rgba(22, 134, 106, 0.06); }
+.lg-total.is-due { background: #fdf4f4; }
+.lg-total .lg-sign { background: var(--auth-ink); color: #fff; }
+.lg-total .lg-amount { font-size: 16px; }
+.lg-total.is-credit .lg-amount { color: var(--auth-accent-deep); }
+.lg-total.is-due .lg-amount { color: var(--auth-error); }
+.lg-chip { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.lg-total.is-credit .lg-chip { background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
+.lg-total.is-due .lg-chip { background: #f4e6e6; color: var(--auth-error); }
+
+.lg-today { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--auth-line); border-radius: 10px; background: var(--auth-field); }
+.lg-today-head { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--auth-accent-deep); }
+.lg-today dl { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.lg-today dl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.lg-today dt { color: var(--auth-muted); }
+.lg-today dd { margin: 0; font-weight: 700; color: var(--auth-ink); }
+.lg-today .lg-today-total { padding: 6px 0 0; border-top: 1px dashed var(--auth-line); }
+.lg-today .lg-today-total dd { color: var(--auth-accent-deep); }
+
+.lg-status, .lg-method { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.lg-status.is-pending { background: #fbf1e2; color: #8a5a12; }
+.lg-status.is-accepted { background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
+.lg-status.is-cancelled { background: #fdf0f0; color: #b23b3b; }
+.lg-method { background: #edf2fa; color: #2f5d94; }
+.lg-struck { color: var(--auth-muted); text-decoration: line-through; }
+.lg-in { font-weight: 700; color: var(--auth-accent-deep); }
+@media (max-width: 760px) {
+  .lg-split { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* My Ledger never scrolls the window: the page is the window's height, the summary keeps its own
+   height at the top, and everything under it sits in one box that takes the room left and
+   scrolls inside itself when it runs longer. On a phone the page scrolls as usual. The cards in
+   the box keep the hairline between them that cards directly on a page have. */
+@media (min-width: 761px) {
+  .app-light:has(.lg-scroll) { height: 100vh; min-height: 0; }
+  .shell-body:has(.lg-scroll) { min-height: 0; }
+  .shell-body:has(.lg-scroll) > .sidebar { overflow-y: auto; }
+  .content:has(> .lg-scroll) { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .content:has(> .lg-scroll) > :not(.lg-scroll) { flex-shrink: 0; }
+  .content > .lg-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-bottom: 0; border-bottom: 0; }
+}
+.lg-scroll > .card { padding-bottom: 5px; border-bottom: 1px solid #edf1f3; }
+.lg-scroll > .card:last-child { border-bottom: 0; }

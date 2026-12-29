@@ -46,7 +46,7 @@ export default function FixedCosts() {
         )} per member per day`}
       >
         <ErrorNote error={error} />
-        <Table head={['Title', 'Monthly amount', 'Daily share per member', 'Actions']} empty="No fixed cost for this session.">
+        <Table head={['Title', 'Monthly amount', 'Daily share per member', 'Actions']} search="Search fixed costs" empty="No fixed cost for this session.">
           {costs.map((cost) => (
             <tr key={cost.id}>
               <td>

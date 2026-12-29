@@ -13,7 +13,7 @@ import {
 import { useAuth } from '../auth/AuthContext';
 import DashboardAd from '../components/DashboardAd';
 import PieChart from '../components/PieChart';
-import { Card, ErrorNote, Stat } from '../components/ui';
+import { Card, ErrorNote, Stat, StatBody } from '../components/ui';
 import { shortDate, today } from '../lib/format';
 import { useApi } from '../lib/useApi';
 
@@ -52,8 +52,7 @@ function term(manager) {
 function NameStat({ label, value }) {
   return (
     <div className="stat stat-last">
-      <span className="stat-label">{label}</span>
-      <strong title={value ?? ''}>{value ?? '—'}</strong>
+      <StatBody label={label} title={value ?? ''}>{value ?? '—'}</StatBody>
     </div>
   );
 }

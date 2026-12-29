@@ -1,8 +1,10 @@
-// Two sheet sizes and no others: every overlay card is small (300px) or big (600px), exactly. The
-// sizes live once, as --sheet-small and --sheet-big, and each card pins its width, its min-width
-// and its max-width to the same one, so a sheet never grows past its size and never shrinks under it.
-// Small: the pending, result, info and hint sheets, Change manager, the sponsored pop-up, View member.
-// Big: the Add member and Edit member sheets.
+// Two sheet sizes and no others: inside the app every overlay card is small (350px) or big
+// (500px), exactly. The sizes live as --sheet-small and --sheet-big, set for the app shell in
+// sheetSizes.css, and each card pins its width, its min-width and its max-width to the same one,
+// so a sheet never grows past its size and never shrinks under it. The sign-in and sign-up pages
+// are locked and outside the shell, so they keep index.css's own pair.
+// Small: the pending, result, info and hint sheets, Change manager, the sponsored pop-up.
+// Big: the Add member, Edit member and View member sheets.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -24,10 +26,18 @@ const BIG = ['.member-modal-card.member-modal-wide'];
 const SIZES = { small: 'var(--sheet-small)', big: 'var(--sheet-big)' };
 
 describe('the two sheet sizes', () => {
-  it('are set once: small is 300px and big is 600px', () => {
+  it('are small 350px and big 500px inside the app', () => {
+    const shell = source('src/components/sheetSizes.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const body = (shell.match(/\.app-light\s*\{([^}]*)\}/) ?? [])[1] ?? '';
+    expect(valueOf(body, '--sheet-small'), 'the small sheet').toBe('350px');
+    expect(valueOf(body, '--sheet-big'), 'the big sheet').toBe('500px');
+    expect(source('src/components/Layout.jsx'), 'the shell loads them').toContain("import './sheetSizes.css';");
+  });
+
+  it('leave the locked sign-in and sign-up pages on index.css\'s own pair', () => {
     const root = ruleOf(':root');
-    expect(valueOf(root, '--sheet-small'), 'the small sheet').toBe('300px');
-    expect(valueOf(root, '--sheet-big'), 'the big sheet').toBe('600px');
+    expect(valueOf(root, '--sheet-small')).toBe('300px');
+    expect(valueOf(root, '--sheet-big')).toBe('600px');
   });
 
   it.each([
@@ -49,7 +59,7 @@ describe('the two sheet sizes', () => {
     expect(owners.sort(), 'only the four card rules size a sheet').toEqual([...SMALL, ...BIG].sort());
   });
 
-  it('opens the add and edit sheets big and the view sheet small', () => {
+  it('opens the add, edit and view sheets big', () => {
     const members = source('src/pages/Members.jsx');
     const card = (label) => {
       const at = members.indexOf(`aria-label="${label}"`);
@@ -57,6 +67,6 @@ describe('the two sheet sizes', () => {
     };
     expect(card('Add new member'), 'add sheet').toBe('member-modal-card member-modal-wide');
     expect(card('Edit member'), 'edit sheet').toBe('member-modal-card member-modal-wide');
-    expect(card('View member'), 'view sheet').toBe('member-modal-card');
+    expect(card('View member'), 'view sheet: two columns of facts need the room').toBe('member-modal-card member-modal-wide');
   });
 });

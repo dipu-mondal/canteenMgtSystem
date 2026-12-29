@@ -14,7 +14,8 @@ import {
 import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
 import { Line, RowIcon, Sheet } from '../components/StaffSheet';
-import { Card, ErrorNote, Stat, Table } from '../components/ui';
+import ViewFacts from '../components/ViewFacts';
+import { Card, ErrorNote, Stat, StatBody, Table } from '../components/ui';
 import { api } from '../lib/api';
 import { shortDate } from '../lib/format';
 import { STAFF_HINTS } from '../lib/hintSheets';
@@ -126,8 +127,7 @@ export default function StaffManagement() {
           <Stat label="Inactive" value={staff.length - active.length} />
           <Stat label="Jobs filled" value={jobsFilled} />
           <div className="stat stat-last">
-            <span className="stat-label">Last added</span>
-            <strong title={lastAdded?.name ?? ''}>{lastAdded?.name ?? '—'}</strong>
+            <StatBody label="Last added" title={lastAdded?.name ?? ''}>{lastAdded?.name ?? '—'}</StatBody>
           </div>
         </div>
       </Card>
@@ -139,7 +139,7 @@ export default function StaffManagement() {
       </Card>
 
       <Card title="Staff list" subtitle="Newest first. The icons view or update a staff member.">
-        <Table head={COLUMNS} className="table-scroll">
+        <Table head={COLUMNS} search="Search staff" className="table-scroll">
           {staff.length === 0 ? (
             <tr>
               <td className="table-empty" colSpan={COLUMNS.length}>No staff yet. Add the first one above.</td>
@@ -192,17 +192,25 @@ export default function StaffManagement() {
       )}
 
       {viewing && (
-        <Sheet label="View staff" title="Staff details" onClose={() => setViewing(null)}>
-          <dl className="facts">
-            <div><dt>Full name</dt><dd>{viewing.name}</dd></div>
-            <div><dt>Job</dt><dd>{viewing.job_label}</dd></div>
-            <div><dt>Phone</dt><dd>{viewing.phone}</dd></div>
-            <div><dt>Short address</dt><dd>{viewing.short_address}</dd></div>
-            <div><dt>NID</dt><dd>{viewing.nid ?? '—'}</dd></div>
-            <div><dt>Joined on</dt><dd>{shortDate(viewing.joined_on)}</dd></div>
-            <div><dt>Status</dt><dd>{statusLabel(viewing.status)}</dd></div>
-            {viewing.status === 'INACTIVE' && <div><dt>Inactive since</dt><dd>{shortDate(viewing.deactivated_on)}</dd></div>}
-          </dl>
+        <Sheet label="View staff" title="Staff details" wide onClose={() => setViewing(null)}>
+          <ViewFacts
+            wide
+            caption={viewing.job_label}
+            name={viewing.name}
+            active={viewing.status === 'ACTIVE'}
+            rows={[
+              { label: 'Full name', value: viewing.name, icon: faUser },
+              { label: 'Job', value: viewing.job_label, icon: faBriefcase, chip: 'role' },
+              { label: 'Phone', value: viewing.phone, icon: faPhone },
+              { label: 'Short address', value: viewing.short_address, icon: faLocationDot },
+              { label: 'NID', value: viewing.nid ?? '—', icon: faIdCard },
+              { label: 'Joined on', value: shortDate(viewing.joined_on), icon: faCalendar },
+              { label: 'Status', value: statusLabel(viewing.status), icon: faToggleOn, chip: viewing.status === 'ACTIVE' ? 'ok' : 'off' },
+              ...(viewing.status === 'INACTIVE'
+                ? [{ label: 'Inactive since', value: shortDate(viewing.deactivated_on), icon: faCalendar }]
+                : []),
+            ]}
+          />
         </Sheet>
       )}
 

@@ -1,0 +1,10 @@
+/* PillSwitch: small pill buttons, the same as the filters on the member's Notices page, that pick
+   what the one table under them lists. Kept apart from index.css, which is locked. */
+.pill-switch { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.pill-switch-tab { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px; border: 1px solid var(--auth-line); border-radius: 999px; background: var(--auth-field); color: var(--auth-muted); font-size: 13px; font-weight: 600; letter-spacing: 0.02em; cursor: pointer; user-select: none; transition: background 300ms ease, color 300ms ease, border-color 300ms ease; }
+.pill-switch-tab svg { font-size: 11px; }
+.pill-switch-count { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--auth-hover); color: var(--auth-muted); font-size: 11px; line-height: 18px; text-align: center; }
+.pill-switch-tab:hover { border-color: var(--auth-accent-edge); color: var(--auth-ink); }
+.pill-switch-tab.is-on { border-color: var(--auth-accent); background: var(--auth-accent); color: #fff; }
+.pill-switch-tab.is-on .pill-switch-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.pill-switch-tab:focus-visible { outline: 2px solid var(--auth-accent-edge); outline-offset: 2px; }

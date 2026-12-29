@@ -134,7 +134,7 @@ afterEach(() => {
 });
 
 describe('the add sheet is a wide sheet', () => {
-  it('paints the add sheet at 600px while the view sheet keeps the narrow width', async () => {
+  it('paints the add sheet at 600px and the view sheet at the same big size', async () => {
     const { container } = await openMembers();
     const sheet = await openAddSheet(container);
 
@@ -156,7 +156,7 @@ describe('the add sheet is a wide sheet', () => {
     fireEvent.click(container.querySelector('[aria-label="View Karim Uddin"]'));
     await waitFor(() => expect(container.querySelector('.member-modal')).not.toBeNull());
     const viewCard = container.querySelector('.member-modal .member-modal-card');
-    expect(viewCard.className, 'the view sheet stays narrow').not.toContain('member-modal-wide');
+    expect(viewCard.className, 'the view sheet is big too: two columns of facts need the room').toContain('member-modal-wide');
   });
 });
 

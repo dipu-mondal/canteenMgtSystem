@@ -56,7 +56,7 @@ export default function Meals() {
           <Stat label="Lunch" value={summary.lunch ?? 0} />
           <Stat label="Dinner" value={summary.dinner ?? 0} />
         </div>
-        <Table head={['Member', 'Breakfast', 'Lunch', 'Dinner', 'Status', 'Actions']} empty="Nobody booked a meal for this day.">
+        <Table head={['Member', 'Breakfast', 'Lunch', 'Dinner', 'Status', 'Actions']} search="Search members" empty="Nobody booked a meal for this day.">
           {bookings.map((booking) => (
             <tr key={booking.id}>
               <td>{booking.member_name}</td>

@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { faAlignLeft, faBullhorn, faCalendarDays, faEye, faHeading, faTrash, faUserGroup, faUserPen } from '@fortawesome/free-solid-svg-icons';
+import { faAlignLeft, faBullhorn, faEye, faGlobe, faHeading, faTrash, faUserGroup } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
+import NoticeSheet from '../components/NoticeSheet';
 import { Sheet } from '../components/StaffSheet';
-import { Card, ErrorNote, Stat, Table } from '../components/ui';
+import { Card, ErrorNote, Stat, StatBody, Table } from '../components/ui';
 import { api } from '../lib/api';
 import { monthOfNow, shortDate } from '../lib/format';
 import { NOTICE_HINTS } from '../lib/hintSheets';
+import { noticeFrom } from '../lib/noticeFrom';
 import useAction from '../lib/useAction';
 import { useApi } from '../lib/useApi';
+import PillSwitch from '../components/PillSwitch';
 
 const activate = (run) => (event) => {
   if (event.key === 'Enter' || event.key === ' ') {
@@ -92,45 +95,20 @@ function NoticeForm({ draft, wrong, roster, busy, onChange, onHint, onSubmit }) 
  */
 function about(notice) {
   if (isPlatform(notice)) {
-    return { from: 'Super Admin', to: notice.scope === 'PLATFORM_TARGETED' ? 'This canteen' : 'All canteens', tag: 'Platform' };
+    return { from: noticeFrom(notice), to: notice.scope === 'PLATFORM_TARGETED' ? 'This canteen' : 'All canteens', tag: 'Platform' };
   }
-  return { from: notice.posted_by ?? '—', to: sentTo(notice), tag: notice.recipient ? `To ${notice.recipient.name}` : 'Everyone' };
+  return { from: noticeFrom(notice), to: sentTo(notice), tag: notice.recipient ? `To ${notice.recipient.name}` : 'Everyone' };
 }
 
 /**
- * A notice opened to be read, in the wide sheet: its tag, then who it is from, who it went to and
- * when, each in a small box with its icon, and the message in full in a soft panel of its own.
+ * A table of notices, the same five columns for both kinds: Sl, the title, who it went to, the
+ * date, and its icons. A platform notice went to every canteen or to this one, and only a canteen
+ * notice can be removed.
  */
-function NoticeView({ notice, onClose }) {
-  const { from, to, tag } = about(notice);
-  const facts = [
-    { label: 'From', value: from, icon: faUserPen },
-    { label: 'Sent to', value: to, icon: faBullhorn },
-    { label: 'Date', value: shortDate(notice.created_at), icon: faCalendarDays },
-  ];
+function NoticeTable({ notices, canteen, empty, tools, onRead, onRemove }) {
+  const head = ['Sl', 'Title', 'Sent to', 'Date', 'Action'];
   return (
-    <Sheet label="Read notice" title={notice.title} wide onClose={onClose}>
-      <span className={`notice-view-tag ${isPlatform(notice) ? 'platform' : ''}`}>{tag}</span>
-      <dl className="notice-view-facts">
-        {facts.map((fact) => (
-          <div key={fact.label}>
-            <span className="notice-view-icon" aria-hidden="true"><FontAwesomeIcon icon={fact.icon} /></span>
-            <dt>{fact.label}</dt>
-            <dd title={fact.value}>{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="notice-view-label">Message</p>
-      <div className="notice-view-message">{notice.body}</div>
-    </Sheet>
-  );
-}
-
-/** A table of notices: Sl, the title, who it went to (canteen notices), the date, and its icons. */
-function NoticeTable({ notices, canteen, empty, onRead, onRemove }) {
-  const head = canteen ? ['Sl', 'Title', 'Sent to', 'Date', 'Action'] : ['Sl', 'Title', 'Date', 'Action'];
-  return (
-    <Table head={head} className="table-scroll notice-table">
+    <Table head={head} className="table-scroll notice-table" tools={tools} search="Search notices">
       {notices.length === 0 ? (
         <tr>
           <td className="table-empty" colSpan={head.length}>{empty}</td>
@@ -140,7 +118,7 @@ function NoticeTable({ notices, canteen, empty, onRead, onRemove }) {
           <tr key={notice.id}>
             <td>{index + 1}</td>
             <td>{notice.title}</td>
-            {canteen && <td>{sentTo(notice)}</td>}
+            <td>{about(notice).to}</td>
             <td>{shortDate(notice.created_at)}</td>
             <td className="row-actions">
               <RowIcon label={`Read ${notice.title}`} icon={faEye} onPress={() => onRead(notice)} />
@@ -169,6 +147,8 @@ export default function AdminNotices() {
   const [wrong, setWrong] = useState({});
   const [reading, setReading] = useState(null);
   const [help, setHelp] = useState(null);
+  // the one table under the two buttons: the canteen's own notices first
+  const [shown, setShown] = useState('canteen');
 
   const notices = data?.notices ?? [];
   const platform = notices.filter(isPlatform);
@@ -217,6 +197,18 @@ export default function AdminNotices() {
 
   const last = canteen[0];
 
+  const pills = (
+    <PillSwitch
+      label="Which notices"
+      value={shown}
+      onChange={setShown}
+      options={[
+        { key: 'canteen', label: 'Canteen notices', icon: faBullhorn, count: data ? canteen.length : '—' },
+        { key: 'platform', label: 'Platform notices', icon: faGlobe, count: data ? platform.length : '—' },
+      ]}
+    />
+  );
+
   return (
     <>
       <Card title="Notices summary" subtitle="What the platform and the canteen have posted.">
@@ -227,8 +219,7 @@ export default function AdminNotices() {
           <Stat label="To one person" value={count(canteen.filter((notice) => notice.recipient))} />
           <Stat label="This month" value={count(canteen.filter((notice) => String(notice.created_at).slice(0, 7) === monthOfNow()))} />
           <div className="stat stat-last">
-            <span className="stat-label">Last notice</span>
-            <strong title={last?.title ?? ''}>{last?.title ?? '—'}</strong>
+            <StatBody label="Last notice" title={last?.title ?? ''}>{last?.title ?? '—'}</StatBody>
           </div>
         </div>
       </Card>
@@ -237,14 +228,13 @@ export default function AdminNotices() {
         <button type="button" className="members-add" onClick={openWriter}>Publish Notice</button>
       </Card>
 
-      <div className="notice-pair">
-        <Card title="Platform notices" subtitle="From the Super Admin.">
-          <NoticeTable notices={platform} empty="No platform notices yet." onRead={setReading} />
-        </Card>
-        <Card title="Canteen notices" subtitle="To everyone, or to one person.">
-          <NoticeTable notices={canteen} canteen empty="No canteen notices yet." onRead={setReading} onRemove={remove} />
-        </Card>
-      </div>
+      <Card title="Notices" subtitle={shown === 'canteen' ? 'The canteen’s own notices: to everyone, or to one person.' : 'From the Super Admin, to every canteen or to this one.'}>
+        {shown === 'canteen' ? (
+          <NoticeTable key="canteen" notices={canteen} canteen empty="No canteen notices yet." tools={pills} onRead={setReading} onRemove={remove} />
+        ) : (
+          <NoticeTable key="platform" notices={platform} empty="No platform notices yet." tools={pills} onRead={setReading} />
+        )}
+      </Card>
 
       {writing && (
         <Sheet label="Publish notice" title="Publish a notice" wide onClose={() => setWriting(false)}>
@@ -252,7 +242,7 @@ export default function AdminNotices() {
         </Sheet>
       )}
 
-      {reading && <NoticeView notice={reading} onClose={() => setReading(null)} />}
+      {reading && <NoticeSheet notice={reading} onClose={() => setReading(null)} />}
 
       {help !== null && <AuthHintSheet sheet={NOTICE_HINTS[help]} onClose={() => setHelp(null)} />}
 

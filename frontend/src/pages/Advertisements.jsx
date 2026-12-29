@@ -62,7 +62,7 @@ export default function Advertisements({ scope }) {
         }
       >
         <ErrorNote error={error} />
-        <Table head={['Title', 'Priority', 'Live window', 'Active', 'Actions']} empty="No pop-up yet.">
+        <Table head={['Title', 'Priority', 'Live window', 'Active', 'Actions']} search="Search pop-ups" empty="No pop-up yet.">
           {ads.map((ad) => (
             <tr key={ad.id}>
               <td>{ad.title}</td>

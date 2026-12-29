@@ -162,10 +162,10 @@ describe('the view sheet', () => {
       karim.nid,
       karim.short_address,
     ]) {
-      expect(within(sheet).getByText(value), `${value} is on the view sheet`).toBeTruthy();
+      expect(within(sheet.querySelector('dl')).getByText(value), `${value} is on the view sheet`).toBeTruthy();
     }
 
-    expect(within(sheet).getByText('Manager'), 'the role is written out').toBeTruthy();
+    expect(within(sheet.querySelector('dl')).getByText('Manager'), 'the role is written out').toBeTruthy();
     expect(within(sheet).getByText('Active'), 'the status is written out').toBeTruthy();
 
     const terms = [...sheet.querySelectorAll('dt')].map((node) => node.textContent.trim());

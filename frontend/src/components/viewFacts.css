@@ -1,0 +1,42 @@
+/* A view sheet's record: a round photo with a status dot over one bordered card of facts, each
+   row an icon in a tinted round, a small capital name and the value on the right, rows banded.
+   Kept apart from index.css, which is locked. */
+.vf-hero { display: flex; justify-content: center; margin: 2px 0 0; }
+.vf-avatar { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 2px solid var(--auth-accent-edge); border-radius: 50%; background: var(--auth-accent-tint); color: var(--auth-accent-deep); font-size: 19px; font-weight: 700; box-sizing: border-box; }
+.vf-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.vf-dot { position: absolute; right: 1px; bottom: 1px; width: 12px; height: 12px; border: 2px solid var(--auth-field); border-radius: 50%; background: #9aa7ab; }
+.vf-dot.is-on { background: var(--auth-accent); }
+
+.facts.vf-list { gap: 0; border: 1px solid var(--auth-line); border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.55); }
+.facts.vf-list > div { display: grid; grid-template-columns: 20px auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 3px 8px; line-height: 1.3; }
+.facts.vf-list > div:nth-child(even) { background: rgba(22, 134, 106, 0.04); }
+.facts.vf-list > div + div { border-top: 1px solid #edf2f1; }
+.vf-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--auth-accent-tint); color: var(--auth-accent); font-size: 10px; }
+.facts.vf-list dt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--auth-muted); white-space: nowrap; }
+.facts.vf-list dd { min-width: 0; margin: 0; font-size: 13px; font-weight: 600; text-align: right; color: var(--auth-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.vf-chip { display: inline-block; padding: 0 8px; line-height: 17px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.vf-chip--ok { background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
+.vf-chip--off { background: #f4e6e6; color: var(--auth-error); }
+.vf-chip--role { background: #edf2fa; color: #2f5d94; }
+.vf-chip--lead { background: #fbf1e2; color: #8a5a12; }
+
+/* wide: under the sheet's title, the photo in the centre, the full name centred under it and the
+   role centred under the name, as a soft pill, over a line; then two columns of fact cards, each an
+   icon in its tinted round beside the small capital name, the value under the name. An odd last
+   card takes the whole row. */
+.vf-hero.vf-hero-wide { flex-direction: column; align-items: center; gap: 6px; margin: 2px 0 2px; padding: 0 0 12px; border-bottom: 1px solid var(--auth-line); text-align: center; }
+.vf-hero-wide .vf-avatar { width: 64px; height: 64px; font-size: 24px; }
+.vf-hero-wide .vf-dot { width: 14px; height: 14px; }
+.vf-who { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.vf-who strong { font-size: 17px; font-weight: 700; color: var(--auth-ink); overflow-wrap: anywhere; }
+.vf-who span { display: inline-block; padding: 1px 10px; border-radius: 999px; background: var(--auth-accent-tint); color: var(--auth-accent-deep); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.vf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.vf-cell { display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; row-gap: 1px; align-items: center; padding: 8px 10px; border: 1px solid var(--auth-line); border-radius: 8px; background: rgba(255, 255, 255, 0.6); }
+.vf-cell .vf-icon { grid-row: 1 / span 2; width: 28px; height: 28px; font-size: 12px; }
+.vf-cell dt { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--auth-muted); }
+.vf-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.vf-cell dd { min-width: 0; margin: 0; font-size: 13px; font-weight: 600; color: var(--auth-ink); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .vf-grid { grid-template-columns: minmax(0, 1fr); }
+}

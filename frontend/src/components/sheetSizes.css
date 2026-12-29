@@ -1,0 +1,10 @@
+/* The two sheet sizes inside the app, and no others: small 350px (the pending, result, info and
+   hint sheets, Change manager, the sponsored pop-up) and big 500px (the Add, Edit and View
+   member sheets, the notice, the staff and the write sheets). Every card pins its width,
+   min-width and max-width to one of the two (index.css does that, and is locked), so setting the
+   pair here on the app shell resizes them all. The sign-in and sign-up pages sit outside the
+   shell and are locked, so their sheets keep index.css's own sizes. */
+.app-light {
+  --sheet-small: 350px;
+  --sheet-big: 500px;
+}

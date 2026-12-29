@@ -75,6 +75,10 @@ export const RESULT_MESSAGES = {
     success: 'The item is on the bazar list.',
     failure: 'The item could not be added. Please try again.',
   },
+  bazarItemEdit: {
+    success: 'The item is updated.',
+    failure: 'The item could not be updated. Please try again.',
+  },
   bazarItemRemove: {
     success: 'The item is off the bazar list.',
     failure: 'The item could not be removed. Please try again.',
@@ -95,6 +99,10 @@ export const RESULT_MESSAGES = {
     success: 'The unit is on the unit list.',
     failure: 'The unit could not be added. Please try again.',
   },
+  bazarUnitEdit: {
+    success: 'The unit is updated.',
+    failure: 'The unit could not be updated. Please try again.',
+  },
   bazarUnitRemove: {
     success: 'The unit is off the unit list.',
     failure: 'The unit could not be removed. Please try again.',
@@ -102,6 +110,10 @@ export const RESULT_MESSAGES = {
   bazarCategoryAdd: {
     success: 'The category is on the category list.',
     failure: 'The category could not be added. Please try again.',
+  },
+  bazarCategoryEdit: {
+    success: 'The category is updated.',
+    failure: 'The category could not be updated. Please try again.',
   },
   bazarCategoryRemove: {
     success: 'The category is off the category list.',

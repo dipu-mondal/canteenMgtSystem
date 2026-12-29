@@ -1,0 +1,10 @@
+/* Every summary card in two columns: the first holds its icon in a small round of the card's
+   tone, the second its label over its value, both centred. The round is no taller than the two
+   lines beside it, so the card keeps its height; 12px of room sits left of the round. The label is a size smaller, with no letter
+   spacing, so its words stay whole in the narrower column. index.css comes after this file and
+   is locked, so these rules name the .stats row to win. */
+.stats > .stat { flex-direction: row; align-items: center; gap: 3px; padding-left: 12px; padding-right: 0; }
+.stats > .stat > .stat-mark { display: inline-flex; flex: 0 0 34px; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--stat-tone, var(--auth-accent)) 12%, #ffffff); color: var(--stat-tone, var(--auth-accent)); font-size: 18px; }
+.stats > .stat > .stat-text { display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.stats > .stat .stat-label { max-width: 100%; font-size: 11px; letter-spacing: 0; }
+.stats > .stat .stat-text > strong { max-width: 100%; }

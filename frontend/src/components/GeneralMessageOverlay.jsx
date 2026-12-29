@@ -12,6 +12,7 @@ export default function GeneralMessageOverlay({
   title = 'Information',
   message = 'System is processing data. Please wait for completion.',
   onClose,
+  children,
 }) {
   if (tone !== 'info') {
     throw new Error(`GeneralMessageOverlay: unknown tone "${tone}", expected "info"`);
@@ -25,6 +26,8 @@ export default function GeneralMessageOverlay({
     <OverlayShell label={title} onClose={onClose}>
       <p>{title}</p>
       <FontAwesomeIcon icon={faInfoCircle} size="xl" color="var(--auth-accent)" />
+      {/* details the sheet carries beside its line, such as a handed-over login */}
+      {children}
       <SheetLine>{message}</SheetLine>
     </OverlayShell>
   );

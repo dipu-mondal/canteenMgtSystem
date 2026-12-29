@@ -1,0 +1,25 @@
+/* The mandala watermark every sheet and overlay inside the app wears: a faint, dense temple-gold
+   mandala twice over, one centred on the card's top right corner and one on its bottom left,
+   so each fans a part of itself into the card from opposite corners. Background only, so it
+   never takes a click and never moves when the card scrolls. Scoped to the app shell: the
+   sign-in and sign-up pages (locked) keep their sheets as they are. Loaded after index.css,
+   which is locked, so the white plate stays and the pictures join it. */
+.app-light .member-modal-card,
+.app-light .auth-overlay-card {
+  background-color: var(--auth-field);
+  background-image: url('../assets/mandala.svg'), url('../assets/mandala.svg');
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -120px top -120px, left -120px bottom -120px;
+  background-size: 240px 240px, 240px 240px;
+}
+
+/* the wide sheet has room for larger ones, still centred on their corners */
+.app-light .member-modal-card.member-modal-wide {
+  background-position: right -160px top -160px, left -160px bottom -160px;
+  background-size: 320px 320px, 320px 320px;
+}
+
+@media print {
+  .app-light .member-modal-card,
+  .app-light .auth-overlay-card { background-image: none; }
+}

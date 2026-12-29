@@ -19,9 +19,11 @@ import {
 
 import ActionOverlays from '../components/ActionOverlays';
 import AuthHintSheet from '../components/AuthHintSheet';
+import CredentialsCard from '../components/CredentialsCard';
 import GeneralMessageOverlay from '../components/GeneralMessageOverlay';
+import ViewFacts from '../components/ViewFacts';
 import { OverlayHead } from '../components/OverlayShell';
-import { Card, ErrorNote, Stat, Table } from '../components/ui';
+import { Card, ErrorNote, Stat, StatBody, Table } from '../components/ui';
 import { MEMBER_HINTS } from '../lib/hintSheets';
 import { RESULT_MESSAGES } from '../lib/resultMessages';
 import { api } from '../lib/api';
@@ -170,11 +172,13 @@ export default function Members() {
     const issued = result.value?.temporary_credentials ?? null;
     // nothing left to wait for: the success sheet is skipped and the info sheet takes over
     action.close();
+    // the user id and the password stand on two lines of their own, each with its copy control
     setNotice({
       title: 'New password',
+      credentials: issued,
       message: issued === null
         ? RESULT_MESSAGES.memberReset.success
-        : `Login id ${issued.login_id}, new password ${issued.password}.`,
+        : 'Hand these to the member now. They are not shown again.',
     });
     await reload();
   };
@@ -243,8 +247,7 @@ export default function Members() {
           <Stat label="Members" value={totals.members} />
           <Stat label="Active" value={totals.active} tone="accent" />
           <div className="stat stat-last">
-            <span className="stat-label">Last member</span>
-            <strong title={lastAdded?.name ?? ''}>{lastAdded?.name ?? '—'}</strong>
+            <StatBody label="Last member" title={lastAdded?.name ?? ''}>{lastAdded?.name ?? '—'}</StatBody>
           </div>
         </div>
       </Card>
@@ -264,7 +267,7 @@ export default function Members() {
         subtitle="Newest first. The icons view, update or reset the password."
       >
         <Table
-          head={['Sl', 'Fullname', 'Email', 'Phone', 'Role', 'Status', 'Actions']}
+          head={['Sl', 'Fullname', 'Email', 'Phone', 'Role', 'Status', 'Actions']} search="Search members"
           empty="No members added yet."
           className="table-scroll"
         >
@@ -350,7 +353,7 @@ export default function Members() {
 
       {viewing && (
         <div className="member-modal" role="dialog" aria-modal="true" aria-label="View member">
-          <div className="member-modal-card">
+          <div className="member-modal-card member-modal-wide">
             <span
               className="auth-overlay-close member-modal-close"
               role="button"
@@ -366,18 +369,25 @@ export default function Members() {
               <h2 className="member-modal-title">Member details</h2>
               {/* the member facts the roster keeps: never the password, never the member id, never
                   the must-change flag, and never the session the account stands on */}
-              <dl className="facts">
-                <div><dt>Full name</dt><dd>{viewing.name}</dd></div>
-                <div><dt>First name</dt><dd>{viewing.first_name ?? '—'}</dd></div>
-                <div><dt>Last name</dt><dd>{viewing.last_name ?? '—'}</dd></div>
-                <div><dt>User id</dt><dd>{viewing.login_id ?? '—'}</dd></div>
-                <div><dt>Email</dt><dd>{viewing.email ?? '—'}</dd></div>
-                <div><dt>Phone</dt><dd>{viewing.phone ?? '—'}</dd></div>
-                <div><dt>NID</dt><dd>{viewing.nid ?? '—'}</dd></div>
-                <div><dt>Short address</dt><dd>{viewing.short_address ?? '—'}</dd></div>
-                <div><dt>Role</dt><dd>{roleLabel(viewing.role)}</dd></div>
-                <div><dt>Status</dt><dd>{statusLabel(viewing.status)}</dd></div>
-              </dl>
+              <ViewFacts
+                wide
+                caption={roleLabel(viewing.role)}
+                name={viewing.name}
+                photo={viewing.photo}
+                active={viewing.status === 'ACTIVE'}
+                rows={[
+                  { label: 'Full name', value: viewing.name, icon: faUser },
+                  { label: 'First name', value: viewing.first_name ?? '—', icon: faUser },
+                  { label: 'Last name', value: viewing.last_name ?? '—', icon: faUser },
+                  { label: 'User id', value: viewing.login_id ?? '—', icon: faIdBadge },
+                  { label: 'Email', value: viewing.email ?? '—', icon: faEnvelope },
+                  { label: 'Phone', value: viewing.phone ?? '—', icon: faPhone },
+                  { label: 'NID', value: viewing.nid ?? '—', icon: faIdCard },
+                  { label: 'Short address', value: viewing.short_address ?? '—', icon: faLocationDot },
+                  { label: 'Role', value: roleLabel(viewing.role), icon: faUserShield, chip: viewing.role === 'MANAGER' ? 'lead' : 'role' },
+                  { label: 'Status', value: statusLabel(viewing.status), icon: faToggleOn, chip: viewing.status === 'ACTIVE' ? 'ok' : 'off' },
+                ]}
+              />
             </div>
           </div>
         </div>
@@ -458,7 +468,9 @@ export default function Members() {
           title={notice.title}
           message={notice.message}
           onClose={() => setNotice(null)}
-        />
+        >
+          {notice.credentials && <CredentialsCard loginId={notice.credentials.login_id} password={notice.credentials.password} />}
+        </GeneralMessageOverlay>
       )}
     </>
   );

@@ -168,9 +168,11 @@ describe('the reset password icon', () => {
     expect(resetHolder, 'the reset was actually sent').toBeTypeOf('function');
     resetHolder(respond(RESET_BODY));
 
-    const line = await screen.findByText(/Reset@5678/);
-    expect(line.textContent, 'the new password is on the info sheet')
-      .toBe('Login id nadia.islam, new password Reset@5678.');
+    const line = await screen.findByText('Reset@5678');
+    expect(line.className, 'the new password stands on a line of its own').toBe('cred-value');
+    expect(screen.getByText('nadia.islam').className, 'the user id stands on its own line').toBe('cred-value');
+    expect([...document.querySelectorAll('.cred-row .cred-label')].map((label) => label.textContent), 'user id above the password')
+      .toEqual(['User ID', 'Temporary password']);
     expect(line.closest('.auth-overlay'), 'it is an overlay of its own').not.toBeNull();
     expect(screen.getByText('New password', { selector: 'p' }), 'the info sheet is named for it').toBeTruthy();
     expect(screen.queryByText(/SUCCESS !/), 'the success sheet is skipped on a reset').toBeNull();

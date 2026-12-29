@@ -53,7 +53,7 @@ export default function StaffSalary() {
       </Card>
 
       <Card title="Active staff" subtitle="By name. The icon sets a staff member's monthly salary.">
-        <Table head={COLUMNS} className="table-scroll">
+        <Table head={COLUMNS} search="Search staff" className="table-scroll">
           {staff.length === 0 ? (
             <tr>
               <td className="table-empty" colSpan={COLUMNS.length}>No active staff yet. The Org Admin adds the staff on Staff Management.</td>

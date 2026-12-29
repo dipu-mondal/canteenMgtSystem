@@ -212,11 +212,13 @@ describe('the roster table', () => {
     expect(labels, 'the five cards in order')
       .toEqual(['Total Members', 'Managers', 'Members', 'Active', 'Last member']);
 
-    // every summary card is one title and one data row, and nothing under them
+    // every summary card is its icon, then one title over one data row, and nothing under them
     for (const stat of container.querySelectorAll('.stats .stat')) {
-      expect([...stat.children].map((node) => node.className || node.tagName.toLowerCase()),
-        `the ${stat.querySelector('.stat-label').textContent} card holds a title and one data row`)
-        .toEqual(['stat-label', 'strong']);
+      const name = stat.querySelector('.stat-label').textContent;
+      expect([...stat.children].map((node) => node.className), `the ${name} card: the icon column, then the text column`)
+        .toEqual(['stat-mark', 'stat-text']);
+      expect([...stat.querySelector('.stat-text').children].map((node) => node.className || node.tagName.toLowerCase()),
+        `the ${name} card holds a title and one data row`).toEqual(['stat-label', 'strong']);
     }
     expect(container.querySelector('.stat-note'), 'no card carries a note line').toBeNull();
 
@@ -228,7 +230,7 @@ describe('the roster table', () => {
 
     const card = container.querySelector('.stats .stat-last');
     expect(card.querySelector('strong').textContent, 'no name to print').toBe('—');
-    expect(card.children, 'still just the title and the data row').toHaveLength(2);
+    expect(card.querySelector('.stat-text').children, 'still just the title and the data row').toHaveLength(2);
     expect(container.querySelectorAll('.table-wrap tbody tr'), 'no member row either').toHaveLength(0);
   });
 });

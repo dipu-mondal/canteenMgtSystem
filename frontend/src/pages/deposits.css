@@ -1,0 +1,24 @@
+/* The member's Deposits: the top-up in one row of three (the amount, the transaction id, Pay now),
+   the quick amounts under it as soft pills (the amount owed first, in amber); a wrong amount
+   prints nothing and takes the login form's red edge and pale red wash until it is changed. The
+   deposits table's method is a soft chip. Kept apart from index.css, which is locked. */
+.dp-form { display: flex; flex-direction: column; gap: 10px; }
+.dp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: center; }
+.dp-row .field { margin: 0; }
+.dp-row .field input { width: 100%; }
+.dp-row .members-add { height: 100%; }
+.dp-form input::placeholder { color: var(--auth-muted); font-weight: 400; opacity: 1; }
+.dp-form .field input[aria-invalid='true'] { --field-plate: #fdf4f4; border-color: var(--auth-error); }
+.dp-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-chip { display: inline-flex; align-items: center; padding: 3px 12px; border: 1px solid var(--auth-line); border-radius: 999px; background: #fff; color: var(--auth-ink); font-size: 12px; font-weight: 600; cursor: pointer; user-select: none; transition: border-color 300ms ease, background 300ms ease, color 300ms ease; }
+.dp-chip:hover, .dp-chip.is-on { border-color: var(--auth-accent); background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
+.dp-chip:focus-visible { outline: 1px solid var(--auth-accent); outline-offset: 1px; }
+.dp-chip.is-owed { border-color: #ecd3ad; background: #fbf1e2; color: #8a5a12; }
+.dp-chip.is-owed:hover { border-color: #b8741a; }
+.dp-amount { font-weight: 700; color: var(--auth-accent-deep); }
+.dp-method { display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+.dp-method.is-online { background: #edf2fa; color: #2f5d94; }
+.dp-method.is-cash { background: var(--auth-accent-tint); color: var(--auth-accent-deep); }
+@media (max-width: 760px) {
+  .dp-row { grid-template-columns: minmax(0, 1fr); }
+}

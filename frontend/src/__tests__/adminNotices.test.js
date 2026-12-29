@@ -28,9 +28,9 @@ const SESSION = (role = 'ORG_ADMIN', id = 1) => ({
 });
 
 const NOTICES = () => [
-  { id: 9, scope: 'CANTEEN_INTERNAL', title: 'Your dues', body: 'Please clear your dues by Friday.', posted_by: 'Ruma Akter', recipient: { id: 21, name: 'Karim Mia' }, created_at: '2026-12-26T10:00:00+00:00' },
-  { id: 8, scope: 'CANTEEN_INTERNAL', title: 'Eid holiday', body: 'No meals on Eid day.', posted_by: 'Ruma Akter', recipient: null, created_at: '2026-12-20T10:00:00+00:00' },
-  { id: 7, scope: 'PLATFORM_GLOBAL', title: 'Maintenance', body: 'The platform is down on Friday night.', posted_by: 'Platform', recipient: null, created_at: '2026-11-30T10:00:00+00:00' },
+  { id: 9, scope: 'CANTEEN_INTERNAL', title: 'Your dues', body: 'Please clear your dues by Friday.', posted_by: 'Ruma Akter', poster_role: 'ORG_ADMIN', recipient: { id: 21, name: 'Karim Mia' }, created_at: '2026-12-26T10:00:00+00:00' },
+  { id: 8, scope: 'CANTEEN_INTERNAL', title: 'Eid holiday', body: 'No meals on Eid day.', posted_by: 'Ruma Akter', poster_role: 'ORG_ADMIN', recipient: null, created_at: '2026-12-20T10:00:00+00:00' },
+  { id: 7, scope: 'PLATFORM_GLOBAL', title: 'Maintenance', body: 'The platform is down on Friday night.', posted_by: 'Platform', poster_role: 'SUPER_ADMIN', recipient: null, created_at: '2026-11-30T10:00:00+00:00' },
 ];
 
 const USERS = [
@@ -62,7 +62,7 @@ async function open() {
     if (path === '/admin/notices' && method === 'POST') {
       if (refuse) return reply(422, { message: 'Refused.', errors: refuse });
       const recipient = USERS.find((user) => user.id === body.recipient_user_id);
-      notices = [{ id: 10, scope: 'CANTEEN_INTERNAL', title: body.title, body: body.body, posted_by: 'Ruma Akter', recipient: recipient ? { id: recipient.id, name: recipient.name } : null, created_at: '2026-12-27T08:00:00+00:00' }, ...notices];
+      notices = [{ id: 10, scope: 'CANTEEN_INTERNAL', title: body.title, body: body.body, posted_by: 'Ruma Akter', poster_role: 'ORG_ADMIN', recipient: recipient ? { id: recipient.id, name: recipient.name } : null, created_at: '2026-12-27T08:00:00+00:00' }, ...notices];
       return reply(201, { notice: notices[0] });
     }
     const removed = path.match(/^\/admin\/notices\/(\d+)$/);
@@ -129,25 +129,32 @@ describe('the Org Admin Notices page', () => {
     ]);
   });
 
-  it('lists the platform notices and the canteen notices side by side, with who each went to', async () => {
+  it('shows two buttons over one table: the canteen notices first, the platform notices on a press', async () => {
     await open();
-    const platform = section('Platform notices');
-    const canteen = section('Canteen notices');
-    expect(platform.parentElement).toBe(canteen.parentElement);
-    expect([...platform.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Sl', 'Title', 'Date', 'Action']);
-    expect(rows(platform)).toEqual([['1', 'Maintenance', '2026-11-30']]);
-    expect([...canteen.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Sl', 'Title', 'Sent to', 'Date', 'Action']);
-    expect(rows(canteen)).toEqual([
+    const box = section('Notices');
+    const tabs = [...box.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.querySelector('.pill-switch-label').textContent)).toEqual(['Canteen notices', 'Platform notices']);
+    expect(tabs.map((tab) => tab.querySelector('.pill-switch-count').textContent), 'each button carries its count').toEqual(['2', '1']);
+    expect(tabs.map((tab) => tab.getAttribute('aria-selected')), 'the canteen notices are picked first').toEqual(['true', 'false']);
+    expect(box.querySelectorAll('table'), 'one table only').toHaveLength(1);
+    expect([...box.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Sl', 'Title', 'Sent to', 'Date', 'Action']);
+    expect(rows(box)).toEqual([
       ['1', 'Your dues', 'Karim Mia', '2026-12-26'],
       ['2', 'Eid holiday', 'Everyone', '2026-12-20'],
     ]);
+
+    fireEvent.click(tabs[1]);
+    expect(within(box).getAllByRole('tab').map((tab) => tab.getAttribute('aria-selected')), 'the platform button is picked now').toEqual(['false', 'true']);
+    expect(box.querySelectorAll('table'), 'still one table').toHaveLength(1);
+    expect([...box.querySelectorAll('thead th')].map((cell) => cell.textContent)).toEqual(['Sl', 'Title', 'Sent to', 'Date', 'Action']);
+    expect(rows(box)).toEqual([['1', 'Maintenance', 'All canteens', '2026-11-30']]);
   });
 
 
   it('keeps a section of its own with one full-width Publish Notice button, like Add New Member', async () => {
     const { container } = await open();
     const order = [...container.querySelectorAll('section h2')].map((heading) => heading.textContent);
-    expect(order).toEqual(['Notices summary', 'Write a notice', 'Platform notices', 'Canteen notices']);
+    expect(order).toEqual(['Notices summary', 'Write a notice', 'Notices']);
     const button = within(writer()).getByRole('button', { name: 'Publish Notice' });
     expect(button.classList.contains('members-add'), 'the full-width button of Members').toBe(true);
     expect(writer().querySelectorAll('input, select, textarea'), 'no form on the page').toHaveLength(0);
@@ -174,14 +181,14 @@ describe('the Org Admin Notices page', () => {
     await write({ title: 'Iftar', message: 'Iftar at 6 pm.' });
     expect(calls.find((call) => call.method === 'POST').body).toEqual({ title: 'Iftar', body: 'Iftar at 6 pm.', recipient_user_id: null });
     expect(sheet()).toBeNull();
-    expect(rows(section('Canteen notices'))[0]).toEqual(['1', 'Iftar', 'Everyone', '2026-12-27']);
+    expect(rows(section('Notices'))[0]).toEqual(['1', 'Iftar', 'Everyone', '2026-12-27']);
   });
 
   it('publishes a notice to one person', async () => {
     await open();
     await write({ to: 22, title: 'Cash book', message: 'Please hand over the cash book.' });
     expect(calls.find((call) => call.method === 'POST').body).toEqual({ title: 'Cash book', body: 'Please hand over the cash book.', recipient_user_id: 22 });
-    expect(rows(section('Canteen notices'))[0]).toEqual(['1', 'Cash book', 'Sabbir Ahmed', '2026-12-27']);
+    expect(rows(section('Notices'))[0]).toEqual(['1', 'Cash book', 'Sabbir Ahmed', '2026-12-27']);
   });
 
   it('marks a blank title or message, sends nothing, keeps the sheet and clears the mark on typing', async () => {
@@ -229,38 +236,33 @@ describe('the Org Admin Notices page', () => {
     }
   });
 
-  it('opens a platform notice in the wide view: its tag, who it is from, who it went to, the date and the message', async () => {
+  it('opens a platform notice in the big NOTICE sheet every reader sees: its title, date, message and issuer', async () => {
     await open();
+    fireEvent.click(screen.getByRole('tab', { name: /Platform notices/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Read Maintenance' }));
     const view = sheet();
-    expect(view.querySelector('.member-modal-wide'), 'the wide sheet, for a long message').not.toBeNull();
-    expect(within(view).getByRole('heading', { name: 'Maintenance' })).toBeTruthy();
-    expect(view.querySelector('.notice-view-tag').textContent).toBe('Platform');
-    const facts = [...view.querySelectorAll('.notice-view-facts > div')].map((fact) => [
-      fact.querySelector('dt').textContent,
-      fact.querySelector('dd').textContent,
-      Boolean(fact.querySelector('svg')),
-    ]);
-    expect(facts).toEqual([
-      ['From', 'Super Admin', true],
-      ['Sent to', 'All canteens', true],
-      ['Date', '2026-11-30', true],
-    ]);
-    expect(view.querySelector('.notice-view-message').textContent).toBe('The platform is down on Friday night.');
+    expect(view.querySelector('.member-modal-wide'), 'the big sheet, as every notice opens').not.toBeNull();
+    expect(within(view).getByRole('heading', { name: 'Notice' })).toBeTruthy();
+    expect(view.querySelector('.nv').classList.contains('nv-platform')).toBe(true);
+    expect(view.querySelector('.nv-title').textContent).toBe('Maintenance');
+    expect(view.querySelector('.nv-date').textContent.trim()).toBe('30 Nov 2026');
+    expect(view.querySelector('.nv-body').textContent).toBe('The platform is down on Friday night.');
+    expect(view.querySelector('.nv-sign strong').textContent).toBe('SUPER ADMIN');
+    expect(view.querySelector('.notice-view-tag, .notice-view-facts'), 'no pill and no fact boxes').toBeNull();
     fireEvent.click(view.querySelector('.member-modal-close'));
     expect(sheet(), 'the cross closes it').toBeNull();
   });
 
-  it('opens a canteen notice in the same view, from its poster to its one recipient', async () => {
+  it('opens a canteen notice in the same sheet, issued by its poster', async () => {
     await open();
     fireEvent.click(screen.getByRole('button', { name: 'Read Your dues' }));
     const view = sheet();
-    expect(view.querySelector('.notice-view-tag').textContent).toBe('To Karim Mia');
-    expect([...view.querySelectorAll('.notice-view-facts dd')].map((value) => value.textContent)).toEqual(['Ruma Akter', 'Karim Mia', '2026-12-26']);
-    expect(view.querySelector('.notice-view-message').textContent).toBe('Please clear your dues by Friday.');
+    expect(view.querySelector('.nv').classList.contains('nv-personal')).toBe(true);
+    expect(view.querySelector('.nv-sign strong').textContent).toBe('ORG ADMIN');
+    expect(view.querySelector('.nv-body').textContent).toBe('Please clear your dues by Friday.');
     fireEvent.click(view.querySelector('.member-modal-close'));
     fireEvent.click(screen.getByRole('button', { name: 'Read Eid holiday' }));
-    expect(sheet().querySelector('.notice-view-tag').textContent).toBe('Everyone');
+    expect(sheet().querySelector('.nv').classList.contains('nv-everyone')).toBe(true);
   });
 
   it('names a platform notice aimed at this canteen alone as sent to this canteen', async () => {
@@ -268,17 +270,19 @@ describe('the Org Admin Notices page', () => {
     notices[2] = { ...notices[2], scope: 'PLATFORM_TARGETED' };
     fireEvent.click(screen.getByRole('button', { name: 'Remove Eid holiday' }));
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: 'Read Maintenance' }));
-    expect([...sheet().querySelectorAll('.notice-view-facts dd')][1].textContent).toBe('This canteen');
+    fireEvent.click(screen.getByRole('tab', { name: /Platform notices/ }));
+    expect(rows(section('Notices'))[0][2]).toBe('This canteen');
   });
 
   it('removes a canteen notice from its row; a platform notice has no remove icon', async () => {
     await open();
-    expect(within(section('Platform notices')).queryByRole('button', { name: /^Remove/ })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Platform notices/ }));
+    expect(within(section('Notices')).queryByRole('button', { name: /^Remove/ }), 'no remove on a platform notice').toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /Canteen notices/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Remove Eid holiday' }));
     await settle();
     expect(calls.some((call) => call.method === 'DELETE' && call.path === '/admin/notices/8')).toBe(true);
-    expect(rows(section('Canteen notices')).map((row) => row[1])).toEqual(['Your dues']);
+    expect(rows(section('Notices')).map((row) => row[1])).toEqual(['Your dues']);
   });
 });
 
@@ -294,9 +298,9 @@ describe('the notice board a member reads', () => {
 
   it('tags each notice by who it went to and names who posted it', () => {
     expect(board(21)).toEqual([
-      ['Your dues', 'Only you', 'Ruma Akter · 2026-12-26'],
-      ['Eid holiday', 'Everyone', 'Ruma Akter · 2026-12-20'],
-      ['Maintenance', 'Platform', 'Platform · 2026-11-30'],
+      ['Your dues', 'Only you', 'ORG ADMIN · 2026-12-26'],
+      ['Eid holiday', 'Everyone', 'ORG ADMIN · 2026-12-20'],
+      ['Maintenance', 'Platform', 'SUPER ADMIN · 2026-11-30'],
     ]);
   });
 
@@ -322,20 +326,8 @@ describe('the notice board a member reads', () => {
 describe('the notice tables', () => {
   const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
 
-  it('sit side by side with no gap between them', () => {
-    expect(css).toMatch(/\.notice-pair\s*\{[^}]*gap:\s*0[;\s}]/);
-  });
-
   it('keep every column heading on one line', () => {
     expect(css).toMatch(/\.notice-table th\s*\{[^}]*white-space:\s*nowrap/);
-  });
-});
-
-describe('the notice tables row', () => {
-  const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
-
-  it('gives the platform table the smaller share of the row', () => {
-    expect(css).toMatch(/\.notice-pair\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*2fr\)\s+minmax\(0,\s*3fr\)/);
   });
 });
 

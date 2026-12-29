@@ -120,7 +120,7 @@ export default function RoleDelegation() {
         subtitle="One manager at a time: delegating moves the current manager back to member. A role ends on its Role end date."
       >
         <Table
-          head={['Sl', 'Fullname', 'Phone', 'Role', 'Role start', 'Role end', 'Status', 'Action']}
+          head={['Sl', 'Fullname', 'Phone', 'Role', 'Role start', 'Role end', 'Status', 'Action']} search="Search the roster"
           empty="No members yet. Add members on Members Management first."
           className="table-scroll"
         >

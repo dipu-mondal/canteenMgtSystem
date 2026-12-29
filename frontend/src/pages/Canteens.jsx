@@ -46,7 +46,7 @@ export default function Canteens() {
   return (
     <Card title="Organizations" subtitle="Super admin sees aggregates and subscription state, never canteen-internal ledgers.">
       <ErrorNote error={error} />
-      <Table head={['Organization', 'Setup', 'Lifecycle', 'Covered until', 'Actions']} empty="No organization yet.">
+      <Table head={['Organization', 'Setup', 'Lifecycle', 'Covered until', 'Actions']} search="Search organizations" empty="No organization yet.">
         {canteens.map((canteen) => (
           <tr key={canteen.id}>
             <td>

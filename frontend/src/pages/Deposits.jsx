@@ -42,7 +42,7 @@ export default function Deposits() {
           <Stat label="Cash total" value={money(data?.cash_total)} tone="accent" />
           <Stat label="Online total" value={money(data?.online_total)} />
         </div>
-        <Table head={['Date', 'Member', 'Amount', 'Method', 'Reference']} empty="No deposit this session.">
+        <Table head={['Date', 'Member', 'Amount', 'Method', 'Reference']} search="Search deposits" empty="No deposit this session.">
           {deposits.map((deposit) => (
             <tr key={deposit.id}>
               <td>{shortDate(deposit.deposited_at)}</td>

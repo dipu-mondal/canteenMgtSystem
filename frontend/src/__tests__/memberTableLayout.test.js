@@ -188,6 +188,7 @@ describe('Members Management table', () => {
     expect([...tableCard.children].map((node) => node.className || node.tagName),
       'the table section holds the head and the table wrapper, nothing in between')
       .toEqual(['card-head', 'table-wrap table-scroll']);
+    expect(tableHead.querySelector('.card-head-search input[type="search"]'), 'the table\'s search sits at the right end of the head').not.toBeNull();
 
     const css = CSS_SOURCE();
     const rule = css.match(/\.members-add\s*\{[^}]*\}/)?.[0] ?? '';
@@ -261,9 +262,9 @@ describe('Members Management table', () => {
 
     const karim = USERS.find((user) => user.name === 'Karim Uddin');
     for (const value of [karim.name, karim.email, karim.phone, karim.short_address, karim.nid]) {
-      expect(within(sheet).getByText(value), `${value} is on the view sheet`).toBeTruthy();
+      expect(within(sheet.querySelector('dl')).getByText(value), `${value} is on the view sheet`).toBeTruthy();
     }
-    expect(within(sheet).getByText('Manager'), 'the role is written out').toBeTruthy();
+    expect(within(sheet.querySelector('dl')).getByText('Manager'), 'the role is written out').toBeTruthy();
     expect(within(sheet).getByText('Active'), 'the status is written out').toBeTruthy();
     expect(sheet.querySelectorAll('input, select, textarea'), 'nothing on the view sheet is editable').toHaveLength(0);
 

@@ -1,0 +1,7 @@
+/* Bazar Management: the one table under the three pills takes the whole row (the tables row's
+   height and scrolling come from index.css, which is locked), and a row's bin icon turns red on
+   hover so the remove reads apart from the edit. */
+.bazar-tables.bazar-one { display: grid; grid-template-columns: minmax(0, 1fr); }
+.bazar-one .bazar-table th:first-child, .bazar-one .bazar-table td:first-child { width: 56px; }
+.bazar-one .bazar-table th:last-child, .bazar-one .bazar-table td:last-child { width: 96px; }
+.bazar-one .row-icon-danger:hover { color: var(--auth-error); }

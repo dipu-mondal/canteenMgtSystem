@@ -11,9 +11,9 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Bazar Management: one of the canteen's three bazar lists, the items, units or categories. The
- * Org Admin writes a name in and saves it; the manager picks from the lists when recording a bazar
- * expense. A name is listed once per canteen, in any case, and a canteen sees and changes only its
- * own lists.
+ * Org Admin writes a name in and saves it, changes it later, or takes it off; the manager picks
+ * from the lists when recording a bazar expense. A name is listed once per canteen, in any case,
+ * and a canteen sees and changes only its own lists.
  */
 abstract class AdminBazarListController extends ApiController
 {
@@ -35,22 +35,28 @@ abstract class AdminBazarListController extends ApiController
     public function store(Request $request): JsonResponse
     {
         $canteenId = $this->canteenId($request->user());
-        $data = Validator::make(['name' => trim((string) $request->input('name', ''))], [
-            'name' => ['required', 'string', 'max:60'],
-        ])->validate();
-
-        $taken = $this->model()::query()
-            ->where('canteen_id', $canteenId)
-            ->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
-            ->exists();
-        if ($taken) {
-            throw ValidationException::withMessages(['name' => 'This name is already on the list.']);
-        }
+        $name = $this->name($request, $canteenId);
         $extra = $this->extra($request, $canteenId);
 
-        $entry = $this->model()::query()->create(['canteen_id' => $canteenId, 'name' => $data['name'], ...$extra]);
+        $entry = $this->model()::query()->create(['canteen_id' => $canteenId, 'name' => $name, ...$extra]);
 
         return response()->json(['entry' => $this->row($entry)], 201);
+    }
+
+    /**
+     * A new name for an entry (and, for an item, its category). Past expenses keep the line they
+     * were written with; the lists read the new name from now on.
+     */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $entry = $this->model()::query()->find($id);
+        $this->assertSameCanteen($request->user(), $entry?->canteen_id);
+
+        $name = $this->name($request, $entry->canteen_id, $entry->id);
+        $extra = $this->extra($request, $entry->canteen_id);
+        $entry->update(['name' => $name, ...$extra]);
+
+        return response()->json(['entry' => $this->row($this->query($this->model()::query())->findOrFail($entry->id))]);
     }
 
     public function destroy(Request $request, int $id): JsonResponse
@@ -62,6 +68,28 @@ abstract class AdminBazarListController extends ApiController
         $entry->delete();
 
         return response()->json(['deleted' => true]);
+    }
+
+    /**
+     * The name sent, trimmed and checked: at most 60 characters, and not already on the canteen's
+     * list in any case (the entry being renamed, `$except`, aside).
+     */
+    private function name(Request $request, int $canteenId, ?int $except = null): string
+    {
+        $data = Validator::make(['name' => trim((string) $request->input('name', ''))], [
+            'name' => ['required', 'string', 'max:60'],
+        ])->validate();
+
+        $taken = $this->model()::query()
+            ->where('canteen_id', $canteenId)
+            ->when($except !== null, fn (Builder $query) => $query->whereKeyNot($except))
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($data['name'])])
+            ->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['name' => 'This name is already on the list.']);
+        }
+
+        return $data['name'];
     }
 
     /** What an entry loads with when listed; a list with links widens it. */

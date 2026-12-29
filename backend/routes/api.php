@@ -45,6 +45,7 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
         Route::get('dashboard', [DashboardController::class, 'index']);
 
         Route::get('notices', [NoticeController::class, 'index']);
+        Route::post('notices/{notice}/seen', [NoticeController::class, 'seen']);
         Route::get('advertisements/active', [AdvertisementController::class, 'active']);
 
         // ---------- Super Admin module (BR-16, BR-18, BR-20) ----------
@@ -90,12 +91,15 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
 
                 Route::get('bazar-items', [AdminBazarItemController::class, 'index']);
                 Route::post('bazar-items', [AdminBazarItemController::class, 'store']);
+                Route::put('bazar-items/{id}', [AdminBazarItemController::class, 'update'])->whereNumber('id');
                 Route::delete('bazar-items/{id}', [AdminBazarItemController::class, 'destroy'])->whereNumber('id');
                 Route::get('bazar-units', [AdminBazarUnitController::class, 'index']);
                 Route::post('bazar-units', [AdminBazarUnitController::class, 'store']);
+                Route::put('bazar-units/{id}', [AdminBazarUnitController::class, 'update'])->whereNumber('id');
                 Route::delete('bazar-units/{id}', [AdminBazarUnitController::class, 'destroy'])->whereNumber('id');
                 Route::get('bazar-categories', [AdminBazarCategoryController::class, 'index']);
                 Route::post('bazar-categories', [AdminBazarCategoryController::class, 'store']);
+                Route::put('bazar-categories/{id}', [AdminBazarCategoryController::class, 'update'])->whereNumber('id');
                 Route::delete('bazar-categories/{id}', [AdminBazarCategoryController::class, 'destroy'])->whereNumber('id');
 
                 Route::get('meal-settings', [AdminMealSettingsController::class, 'show']);
