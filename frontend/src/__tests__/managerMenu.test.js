@@ -60,7 +60,7 @@ describe('the current Manager', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Manager Module' }));
     expect(screen.getByText('manager page')).toBeTruthy();
     expect(sidebarLinks(container)).toEqual([
-      'Overview', 'Meal Register', 'Bazar', 'Deposits', 'Fixed Costs', 'Staff Salary', 'Notices', 'Reports', 'User Module',
+      'Overview', 'Meal Register', 'Bazar', 'Deposits', 'Fixed Costs', 'Staff Salary', 'Notices', 'Message Box', 'Reports', 'User Module',
     ]);
 
     fireEvent.click(screen.getByRole('link', { name: 'User Module' }));

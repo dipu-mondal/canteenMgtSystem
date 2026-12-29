@@ -139,6 +139,14 @@ export const RESULT_MESSAGES = {
     success: 'The notice is published.',
     failure: 'The notice could not be published. Please try again.',
   },
+  messageSend: {
+    success: 'Your message is sent to the manager.',
+    failure: 'Your message could not be sent. Please try again.',
+  },
+  messageReply: {
+    success: 'Your reply is sent to the member as a personal notice.',
+    failure: 'Your reply could not be sent. Please try again.',
+  },
   noticeRemove: {
     success: 'The notice is removed.',
     failure: 'The notice could not be removed. Please try again.',

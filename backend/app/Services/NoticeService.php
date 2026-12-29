@@ -31,7 +31,7 @@ class NoticeService
         $seesAll = $user->role === Role::ORG_ADMIN;
 
         return Notice::query()
-            ->with(['poster:id,name', 'recipient:id,name'])
+            ->with(['poster:id,name', 'recipient:id,name', 'answers:id,reply_notice_id,subject'])
             ->where(function ($query) use ($user, $seesAll) {
                 $query->where('scope', NoticeScope::PLATFORM_GLOBAL->value)
                     ->orWhere(function ($inner) use ($user) {

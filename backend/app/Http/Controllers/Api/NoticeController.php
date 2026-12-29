@@ -95,6 +95,7 @@ class NoticeController extends ApiController
             'canteen_id' => $notice->canteen_id,
             'posted_by' => $notice->poster?->name,
             'recipient' => $notice->recipient === null ? null : ['id' => $notice->recipient->id, 'name' => $notice->recipient->name],
+            'in_reply_to' => $notice->answers === null ? null : ['id' => $notice->answers->id, 'subject' => $notice->answers->subject],
             'created_at' => $notice->created_at?->toIso8601String(),
         ];
     }

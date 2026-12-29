@@ -248,6 +248,28 @@ export const NOTICE_HINTS = {
   },
 };
 
+export const MESSAGE_HINTS = {
+  subject: {
+    title: 'HINT FOR SUBJECT',
+    points: ['A few words that say what it is about', 'The manager sees it first in the message box', 'Up to 160 characters'],
+  },
+  body: {
+    title: 'HINT FOR YOUR MESSAGE',
+    points: ['What you want the manager to know', 'Only the manager reads it', 'The answer comes back as a notice to you only', 'Up to 2000 characters'],
+  },
+};
+
+export const REPLY_HINTS = {
+  title: {
+    title: 'HINT FOR REPLY TITLE',
+    points: ['A few words that say what the answer is about', 'Shown first on the member’s board', 'Up to 160 characters'],
+  },
+  body: {
+    title: 'HINT FOR REPLY MESSAGE',
+    points: ['Your answer to the member', 'It reaches this member only, as a personal notice', 'A message is answered once', 'Up to 5000 characters'],
+  },
+};
+
 export const AD_HINTS = {
   title: {
     title: 'HINT FOR AD TITLE',

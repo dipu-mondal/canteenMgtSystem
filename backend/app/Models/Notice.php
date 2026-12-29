@@ -7,6 +7,7 @@ use App\Enums\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /** BR-13 / BR-18: platform + canteen internal notice board. */
 class Notice extends Model
@@ -37,5 +38,11 @@ class Notice extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recipient_user_id');
+    }
+
+    /** The member's message this personal notice answered, when it answered one. */
+    public function answers(): HasOne
+    {
+        return $this->hasOne(ManagerMessage::class, 'reply_notice_id');
     }
 }

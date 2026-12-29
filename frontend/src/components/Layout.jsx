@@ -10,7 +10,7 @@ import '../pages/accountSettings.css';
 import {
   faLock, faChartLine, faUsers, faCreditCard, faBell, faFileText,
   faUtensils, faHome, faShoppingBasket, faReceipt, faUserShield, faUsersGear, faBasketShopping, faMoneyBillWave,
-  faUserTie, faUser
+  faUserTie, faUser, faEnvelope
 } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -76,6 +76,7 @@ const NAV_GROUPS = {
       label: 'Communication',
       items: [
         { to: '/manager/notices', label: 'Notices', icon: faFileText },
+        { to: '/manager/messages', label: 'Message Box', icon: faEnvelope },
       ],
     },
     {

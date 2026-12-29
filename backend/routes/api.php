@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\ManagerOpsController;
 use App\Http\Controllers\Api\ManagerStaffController;
 use App\Http\Controllers\Api\MemberModuleController;
 use App\Http\Controllers\Api\MemberProfileController;
+use App\Http\Controllers\Api\ManagerMessageController;
 use App\Http\Controllers\Api\NoticeController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SessionController;
@@ -136,6 +137,11 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
 
             // BR-13: managers publish canteen-internal notices.
             Route::post('notices', [NoticeController::class, 'storeCanteen']);
+
+            // BR-13: the manager's message box; a reply goes back as a personal notice.
+            Route::get('messages', [ManagerMessageController::class, 'inbox']);
+            Route::post('messages/{message}/read', [ManagerMessageController::class, 'markRead']);
+            Route::post('messages/{message}/reply', [ManagerMessageController::class, 'reply']);
         });
 
         // ---------- Fixed costs: BR-09 (Org Admin + Manager) ----------
@@ -154,6 +160,9 @@ Route::middleware(['auth:sanctum', 'role-term'])->group(function () {
             Route::get('ledger', [MemberModuleController::class, 'ledger']);
             Route::get('deposits', [MemberModuleController::class, 'depositIndex']);
             Route::post('deposits', [MemberModuleController::class, 'depositStore']);
+            // BR-13: a member reads notices and writes to the manager
+            Route::get('messages', [ManagerMessageController::class, 'mine']);
+            Route::post('messages', [ManagerMessageController::class, 'store']);
         });
 
         // ---------- Reports: BR-14, blocked by BR-17 phase 3/4 ----------

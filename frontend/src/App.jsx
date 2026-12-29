@@ -21,6 +21,8 @@ import AdminPopups from './pages/AdminPopups';
 import Advertisements from './pages/Advertisements';
 import AdminNotices from './pages/AdminNotices';
 import Notices from './pages/Notices';
+import MemberNotices from './pages/MemberNotices';
+import MessageBox from './pages/MessageBox';
 import ManagerDashboard from './pages/ManagerDashboard';
 import Meals from './pages/Meals';
 import Bazar from './pages/Bazar';
@@ -106,13 +108,14 @@ export default function App() {
           <Route path="/manager/fixed-costs" element={<Module module="MANAGER"><FixedCosts /></Module>} />
           <Route path="/manager/staff" element={<Module module="MANAGER"><StaffSalary /></Module>} />
           <Route path="/manager/notices" element={<Module module="MANAGER"><Notices kind="canteen" /></Module>} />
+          <Route path="/manager/messages" element={<Module module="MANAGER"><MessageBox /></Module>} />
 
           <Route path="/member/account" element={<Module module="MEMBER"><AccountSettings /></Module>} />
           <Route path="/member/dashboard" element={<Module module="MEMBER"><MemberDashboard /></Module>} />
           <Route path="/member/bookings" element={<Module module="MEMBER"><Bookings /></Module>} />
           <Route path="/member/ledger" element={<Module module="MEMBER"><Ledger /></Module>} />
           <Route path="/member/deposits" element={<Module module="MEMBER"><MemberDeposits /></Module>} />
-          <Route path="/member/notices" element={<Module module="MEMBER"><Notices kind="canteen" /></Module>} />
+          <Route path="/member/notices" element={<Module module="MEMBER"><MemberNotices /></Module>} />
 
           <Route path="/reports" element={<ProtectedRoute><ReportsShell /></ProtectedRoute>} />
           {/* the print preview stands alone: no sidebar or ribbon, only the sheet and its toolbar */}
